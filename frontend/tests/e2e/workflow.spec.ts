@@ -17,7 +17,7 @@ test("complete workflow in demo mode", async ({ page }) => {
   await page.waitForURL("**/app");
 
   // 4. Dashboard
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inventory at a glance" })).toBeVisible();
   await expect(page.getByText("UCI Online Retail (top products, daily)")).toBeVisible();
   await expect(page.getByText("Requiring reorder")).toBeVisible();
 
@@ -111,4 +111,16 @@ test("forgot password page gives a non-revealing response", async ({ page }) => 
   await page.getByLabel("Email").fill("someone@example.com");
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText(/If an account exists/)).toBeVisible();
+});
+
+test("guided tour tracks progress through the demo", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByTestId("demo-button").click();
+  await page.waitForURL("**/app");
+  await page.getByTestId("tour-open").click();
+  await expect(page.getByTestId("tour-panel")).toContainText("1 of 7 steps visited");
+  await page.getByTestId("tour-next").click();
+  await page.waitForURL("**/app/data");
+  await expect(page.getByTestId("tour-panel")).toContainText("2 of 7 steps visited");
+  await expect(page.getByTestId("tour-panel")).toContainText("every excluded row is counted");
 });

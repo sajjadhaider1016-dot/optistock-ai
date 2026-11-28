@@ -28,6 +28,7 @@ if (process.env.NODE_ENV === "production") {
 
 const config: NextConfig = {
   reactStrictMode: true,
+  devIndicators: false,
   poweredByHeader: false,
   experimental: { proxyTimeout: 180_000 },
   // Same-origin proxy: the browser only talks to the Next.js origin, so the

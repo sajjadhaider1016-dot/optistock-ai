@@ -19,6 +19,7 @@ frontend/next-env.d.ts
 frontend/tsconfig.tsbuildinfo
 frontend/test-results/
 frontend/playwright-report/
+.playwright-results/
 
 # Data: raw downloads are fetched by scripts/prepare_uci.py (not committed)
 datasets/raw/*

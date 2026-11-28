@@ -11,7 +11,8 @@ import { fmt, policyColor, policyLabel, policyShort } from "@/lib/format";
 import type { ForecastResult, PolicyResult } from "@/types";
 
 const GRID = "#eef1f5";
-const AXIS = { stroke: "#cbd5e1", tickLine: false } as const;
+// Axis line colour only: passing `stroke` to <XAxis> also outlines the tick text (washed-out labels).
+const AXIS = { axisLine: { stroke: "#cbd5e1" }, tickLine: false } as const;
 
 export function ExportButton({ rows, filename }: { rows: Record<string, unknown>[]; filename: string }) {
   return (
@@ -59,10 +60,10 @@ export function ForecastChart({ data, showHistoryDays = 150, height = 340 }: { d
   const cutoff = data.training_period.end;
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+      <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 14 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="date" {...AXIS} tickFormatter={fmt.shortDate} minTickGap={40} />
-        <YAxis {...AXIS} width={48} tickFormatter={(v) => fmt.num(v)} label={{ value: "Units / day", angle: -90, position: "insideLeft", offset: 12, style: { fontSize: 11, fill: "#64748b" } }} />
+        <YAxis {...AXIS} width={64} tickFormatter={(v) => fmt.num(v)} label={{ value: "Units / day", angle: -90, position: "insideLeft", offset: 4, style: { fontSize: 11, fill: "#64748b", textAnchor: "middle" } }} />
         <Tooltip content={<TipBox labelFmt={(l) => fmt.date(String(l))} />} />
         <Legend verticalAlign="top" height={28} iconType="plainline" />
         <Area dataKey="band" name={`${Math.round(data.interval_level * 100)}% empirical interval`} stroke="none" fill="#4c6ef5" fillOpacity={0.14} isAnimationActive={false} />
@@ -112,10 +113,10 @@ export function TrajectoryChart({ policy, height = 300 }: { policy: PolicyResult
   }));
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+      <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 4, left: 14 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="date" {...AXIS} tickFormatter={fmt.shortDate} minTickGap={40} />
-        <YAxis {...AXIS} width={52} tickFormatter={(v) => fmt.num(v)} label={{ value: "Units", angle: -90, position: "insideLeft", offset: 14, style: { fontSize: 11, fill: "#64748b" } }} />
+        <YAxis {...AXIS} width={64} tickFormatter={(v) => fmt.num(v)} label={{ value: "Units", angle: -90, position: "insideLeft", offset: 4, style: { fontSize: 11, fill: "#64748b", textAnchor: "middle" } }} />
         <Tooltip content={<TipBox labelFmt={(l) => fmt.date(String(l))} />} />
         <Legend verticalAlign="top" height={28} />
         <Area dataKey="on_hand" name="On-hand (end of day)" type="stepAfter" stroke={policyColor(policy.policy)} fill={policyColor(policy.policy)} fillOpacity={0.12} strokeWidth={1.5} isAnimationActive={false} />

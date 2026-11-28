@@ -62,7 +62,19 @@ Frontend: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/
 
 Optimization Lab (full page): [docs/screenshots/optimization-lab.png](docs/screenshots/optimization-lab.png)
 
-## Run locally
+## Quick start (one command)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start.ps1     # Windows
+```
+
+```bash
+./start.sh                                                # macOS / Linux
+```
+
+It installs everything on first run, migrates the database, starts the API (:8000) and the app (:3000), and opens the browser. Click **Try the demo workspace**, then the **Guided tour** button (bottom right) walks through the 5-minute demo.
+
+## Run locally (manual)
 
 Prerequisites: Python ≥ 3.11, Node ≥ 20.
 
@@ -102,8 +114,8 @@ See [docs/DATASET.md](docs/DATASET.md) for every cleaning decision and assumptio
 
 ```bash
 cd backend && pytest -q                           # 105 tests: math known-answers, empirical safety stock, forecasting, simulation, MILP, data, API/auth/tenancy
-cd frontend && npm test                           # 16 unit/component tests
-cd frontend && npx playwright test                # 6 E2E tests (needs backend :8000 and frontend :3000 running)
+cd frontend && npm test                           # 17 unit/component tests
+cd frontend && npx playwright test                # 7 E2E tests (needs backend :8000 and frontend :3000 running)
 ```
 
 ## Reproduce the experiments

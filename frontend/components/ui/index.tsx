@@ -45,8 +45,8 @@ export function Card({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) 
 
 export function CardHeader({ title, description, action, className }: { title: React.ReactNode; description?: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-ink-100 px-5 py-4", className)}>
-      <div className="min-w-0">
+    <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-ink-100 px-5 py-4 md:flex-nowrap", className)}>
+      <div className="min-w-0 flex-1">
         <h3 className="text-[15px] font-semibold tracking-tight text-ink-900">{title}</h3>
         {description && <p className="mt-0.5 text-[13px] leading-relaxed text-ink-500">{description}</p>}
       </div>

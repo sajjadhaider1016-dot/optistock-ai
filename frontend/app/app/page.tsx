@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Boxes, Clock, LineChart, PackageCheck, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, Boxes, Clock, FlaskConical, LineChart, PackageCheck, Upload, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { RankingChart } from "@/components/charts";
@@ -17,6 +17,69 @@ interface Summary {
   top_reorders: Plan[];
   recent_activity: { kind: string; id: number; label: string; created_at: string; product_id?: number }[];
   method_note: string;
+  status_counts?: { reorder: number; watch: number; ok: number };
+  order_value_due?: number;
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+function StockHealth({ counts, due }: { counts: { reorder: number; watch: number; ok: number }; due: number }) {
+  const total = counts.reorder + counts.watch + counts.ok || 1;
+  const seg = [
+    { k: "reorder", label: "Order now", n: counts.reorder, cls: "bg-risk-600" },
+    { k: "watch", label: "Watch", n: counts.watch, cls: "bg-warn-600" },
+    { k: "ok", label: "Healthy", n: counts.ok, cls: "bg-ok-600" },
+  ];
+  return (
+    <Card>
+      <CardHeader title="Stock health" description="Every product classified by its inventory position against its reorder point." />
+      <CardBody>
+        <div className="flex h-3 overflow-hidden rounded-full bg-ink-100" role="img" aria-label={`${counts.reorder} order now, ${counts.watch} watch, ${counts.ok} healthy`}>
+          {seg.map((x) => x.n > 0 && <div key={x.k} className={x.cls} style={{ width: `${(x.n / total) * 100}%` }} />)}
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          {seg.map((x) => (
+            <Link key={x.k} href={`/app/inventory`} className="rounded-lg border border-ink-100 p-3 hover:border-ink-200 hover:bg-ink-50">
+              <p className="flex items-center gap-1.5 text-[12px] text-ink-500"><span className={`size-2 rounded-full ${x.cls}`} />{x.label}</p>
+              <p className="tabular mt-1 text-[22px] font-semibold text-ink-900">{x.n}</p>
+            </Link>
+          ))}
+        </div>
+        <p className="mt-4 text-[13px] text-ink-600">Recommended purchases due now: <b className="tabular text-ink-900">{fmt.money(due)}</b> <span className="text-ink-400">(incl. ordering cost)</span></p>
+      </CardBody>
+    </Card>
+  );
+}
+
+function HeadlineEvidence() {
+  const list = useApi<{ items: { id: string; kind: string }[] }>("/experiments");
+  const id = list.data?.items.find((x) => x.kind === "benchmark")?.id;
+  const exp = useApi<any>(id ? `/experiments/${id}` : null, [id]);
+  const rows: any[] = exp.data?.policies?.summary ?? [];
+  const n = rows.find((r) => r.policy === "traditional|normal");
+  const e = rows.find((r) => r.policy === "traditional");
+  const test = (exp.data?.policies?.paired_tests ?? []).find((t: any) => t.comparison === "traditional − traditional|normal");
+  return (
+    <Card className="flex flex-col overflow-hidden border-ink-900">
+      <div className="relative flex-1 bg-ink-900 p-5 text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(76,110,245,0.3),transparent_60%)]" />
+        <div className="relative">
+          <p className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-accent-400"><FlaskConical className="size-3.5" aria-hidden /> Headline evidence · 50 real products</p>
+          {n && e ? (
+            <>
+              <p className="mt-3 text-[13px] text-ink-300">Achieved service vs a 95% target, same policy, same demand</p>
+              <div className="mt-2 flex items-end gap-3">
+                <span className="tabular text-[28px] font-semibold text-ink-400 line-through decoration-1">{fmt.pct(n.cycle_service_level, 1)}</span>
+                <ArrowRight className="mb-2.5 size-5 text-ink-500" aria-hidden />
+                <span className="tabular text-[40px] font-semibold leading-none">{fmt.pct(e.cycle_service_level, 1)}</span>
+              </div>
+              <p className="mt-2 text-[13px] text-ink-300">Textbook formula → distribution-free safety stock. Total cost <b className="text-white">{fmt.signedPct(e.total_cost / n.total_cost - 1)}</b>{test?.p_value != null && <> · per-SKU p = {test.p_value.toFixed(3)}</>}.</p>
+            </>
+          ) : <Skeleton className="mt-3 h-20 bg-white/10" />}
+          <Link href="/app/research" className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium text-accent-400 hover:text-white">See the full evidence <ArrowRight className="size-3.5" aria-hidden /></Link>
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 export default function Dashboard() {
@@ -51,14 +114,16 @@ export default function Dashboard() {
   const src = SOURCE_LABEL[data.dataset.source] ?? { label: data.dataset.source, tone: "accent" as const };
   return (
     <>
-      <PageHeader eyebrow="Overview" title="Dashboard"
-        description={<>Active dataset: <span className="font-medium text-ink-700">{data.dataset.name}</span> · {fmt.date(data.dataset.start_date)} – {fmt.date(data.dataset.end_date)} <Badge tone={src.tone} className="ml-1 align-middle">{src.label}</Badge></>}
+      <PageHeader eyebrow="Overview" title="Inventory at a glance"
+        description={<>Demand history {fmt.date(data.dataset.start_date)} – {fmt.date(data.dataset.end_date)} <Badge tone={src.tone} className="ml-1 align-middle">{src.label}</Badge> · recommendations recomputed from the data on every visit</>}
         actions={<><Link href="/app/forecasting"><Button variant="outline" size="sm"><LineChart /> Run forecast</Button></Link><Link href="/app/inventory"><Button size="sm"><Boxes /> Plan replenishment</Button></Link></>} />
 
       {k.inventory_is_assumed && (
-        <Notice tone="warn" className="mb-5" title="On-hand stock and cost parameters are assumptions">
-          The source data contain sales only. Inventory positions, lead times and costs are documented assumptions until you edit them in Inventory Planning. Values that depend on them (inventory value, reorder status) are illustrative.
-        </Notice>
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-warn-600/20 bg-warn-50 px-4 py-3">
+          <AlertTriangle className="size-4 shrink-0 text-warn-600" aria-hidden />
+          <p className="min-w-0 flex-1 text-[13px] text-ink-700"><b className="text-ink-900">Stock levels and costs are still assumptions.</b> The sales history is real; on-hand stock, lead times and costs are documented defaults until you import your own.</p>
+          <Link href="/app/inventory"><Button size="sm" variant="outline"><Upload /> Import your stock & costs</Button></Link>
+        </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -66,6 +131,11 @@ export default function Dashboard() {
         <Stat label="Inventory value" value={fmt.money(k.inventory_value)} sub="Σ on-hand × unit cost" icon={<Wallet />} />
         <Stat label="Requiring reorder" value={fmt.num(k.products_requiring_reorder)} sub="inventory position ≤ reorder point" tone="warn" icon={<PackageCheck />} />
         <Stat label="Stockout risk" value={fmt.num(k.stockout_risk_products)} sub={k.stockout_risk_definition} tone="risk" icon={<AlertTriangle />} />
+      </div>
+
+      <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">
+        {data.status_counts && <StockHealth counts={data.status_counts} due={data.order_value_due ?? 0} />}
+        <HeadlineEvidence />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.35fr_1fr]">

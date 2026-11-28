@@ -127,6 +127,61 @@ function Evidence() {
   );
 }
 
+function ResultsBand() {
+  const [exp, setExp] = useState<any>(null);
+  const [q, setQ] = useState<any>(null);
+  useEffect(() => {
+    fetch("/api/v1/experiments").then((r) => r.json()).then(async (l) => {
+      const b = l.items?.find((x: any) => x.kind === "benchmark");
+      if (b) setExp(await fetch(`/api/v1/experiments/${b.id}`).then((r) => r.json()));
+    }).catch(() => {});
+    fetch("/api/v1/datasets/public/uci-quality").then((r) => (r.ok ? r.json() : null)).then(setQ).catch(() => {});
+  }, []);
+  const rows: any[] = exp?.policies?.summary ?? [];
+  const n = rows.find((r) => r.policy === "traditional|normal");
+  const e = rows.find((r) => r.policy === "traditional");
+  const items = [
+    { v: n && e ? `${fmt.pct(n.cycle_service_level, 1)} → ${fmt.pct(e.cycle_service_level, 1)}` : "–", l: "service achieved vs 95% target, textbook → our safety stock" },
+    { v: n && e ? fmt.signedPct(e.total_cost / n.total_cost - 1, 1) : "–", l: "simulated inventory cost, same policy and demand" },
+    { v: q ? fmt.num(q.rows_total) : "–", l: "real transactions cleaned, every exclusion counted" },
+    { v: exp ? `${exp.meta.n_products} SKUs` : "–", l: "benchmarked with paired tests, seed-reproducible" },
+  ];
+  return (
+    <section aria-label="Results" className="border-b border-ink-200 bg-white">
+      <div className="mx-auto grid max-w-6xl grid-cols-2 divide-ink-200 px-5 py-8 md:grid-cols-4 md:divide-x">
+        {items.map((it) => (
+          <div key={it.l} className="px-4 py-3 md:px-6">
+            <p className="tabular text-[26px] font-semibold tracking-tight text-ink-900">{it.v}</p>
+            <p className="mt-1 text-[12.5px] leading-snug text-ink-500">{it.l}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProductShot() {
+  return (
+    <section className="bg-ink-50">
+      <div className="mx-auto max-w-6xl px-5 py-16">
+        <div className="mb-8 max-w-2xl">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent-600">The product</p>
+          <h2 className="mt-2 text-[26px] font-semibold tracking-tight text-ink-900">A decision cockpit, not a spreadsheet</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-600">Seven connected workspaces take you from data quality to forecasts, reorder decisions, budget-constrained optimization, simulation and evidence. A guided tour walks a new user through all of them in five minutes.</p>
+        </div>
+        <div className="overflow-hidden rounded-xl border border-ink-200 bg-white shadow-2xl shadow-ink-900/10">
+          <div className="flex items-center gap-1.5 border-b border-ink-200 bg-ink-100 px-4 py-2.5">
+            <span className="size-2.5 rounded-full bg-ink-300" /><span className="size-2.5 rounded-full bg-ink-300" /><span className="size-2.5 rounded-full bg-ink-300" />
+            <span className="ml-3 rounded bg-white px-3 py-0.5 text-[11px] text-ink-400">optistock.ai/app</span>
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/product-dashboard.png" alt="OptiStock AI dashboard showing stock health, headline evidence and recommended orders" className="block w-full" loading="lazy" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Landing() {
   return (
     <div className="bg-white">
@@ -161,6 +216,8 @@ export default function Landing() {
         </div>
       </section>
 
+      <ResultsBand />
+
       <section id="problem" className="mx-auto max-w-6xl px-5 py-16">
         <div className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
           <div>
@@ -188,6 +245,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <ProductShot />
 
       <section id="engine" className="mx-auto max-w-6xl px-5 py-16">
         <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent-600">The mathematical engine</p>

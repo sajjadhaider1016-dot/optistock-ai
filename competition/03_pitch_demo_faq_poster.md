@@ -12,7 +12,7 @@ OptiStock AI is a web application (Next.js + FastAPI + PostgreSQL) in which a bu
 |---|---|
 | Problem validation | `01_problem_and_validation.md`; real data analysis (lumpy demand, closed days); explicit plan for SME interviews and a pilot — clearly marked as not yet done |
 | Mathematical reasoning | EOQ, block-bootstrap safety stock with renewal-theory undershoot, loss-function fill rate, MILP, rolling-origin evaluation, paired statistics, ablation design (`docs/MATHEMATICAL_MODEL.md`) |
-| Artifact functionality | working app: 7 pages, auth, uploads, exports; 105 backend + 16 frontend + 6 end-to-end tests passing |
+| Artifact functionality | working app: 7 pages, auth, uploads, exports; 105 backend + 17 frontend + 7 end-to-end tests passing |
 | Measurable value | service 76 % → 90.5 % and cost −21 % from the safety-stock method (p = 0.008); honest negative results (forecasting, ML) |
 | Pitch quality | 5-minute demo below; landing page reads live results |
 
@@ -39,6 +39,8 @@ OptiStock AI is a web application (Next.js + FastAPI + PostgreSQL) in which a bu
 | 3:10 | Optimization Lab → drag service level and lead-time σ | "Everything re-solves: EOQ, ROP, cost curves, simulated policies." Switch to *Multi-product plan*, budget £1,500 → optimize: "the solver decides which products get scarce money." |
 | 4:00 | Policy Simulator → *Run simulation* | "Same demand, same lead times, four policies: static policy runs out in Q4; adaptive ones don't." |
 | 4:30 | Research & Evidence → safety-stock table → download PDF | "Textbook formula: 76 % service. Our bootstrap: 90.5 %, 21 % cheaper (p = 0.008). Forecasting alone did not beat simple re-estimation." |
+
+Tip: open the **Guided tour** (bottom right); it follows exactly these steps and shows the talking point for each page.
 
 Backup: if the network fails, run locally (`README.md`), or show `docs/screenshots/`.
 

@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
  * CI starts both before running this suite. */
 export default defineConfig({
   testDir: "tests/e2e",
+  // keep artefacts outside the app folder: writes inside it make `next dev` hot-reload mid-test
+  outputDir: "../.playwright-results",
   testMatch: ["**/*.spec.ts", "**/*.capture.ts"],
   timeout: 180_000,
   expect: { timeout: 60_000 },

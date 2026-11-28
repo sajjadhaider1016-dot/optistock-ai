@@ -125,6 +125,8 @@ async def summary(org: Organization = Depends(get_org), db: Session = Depends(ge
         "dataset": {"id": ds.id, "name": ds.name, "source": ds.source,
                     "start_date": ds.start_date.isoformat() if ds.start_date else None,
                     "end_date": ds.end_date.isoformat() if ds.end_date else None},
+        "status_counts": {s: sum(1 for p in plans if p["status"] == s) for s in ("reorder", "watch", "ok")},
+        "order_value_due": sum(p["order_cost_estimate"] for p in reorder),
         "kpis": {
             "total_products": n,
             "inventory_value": value,

@@ -6,7 +6,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 test("capture", async ({ page }) => {
   test.skip(!process.env.CAPTURE, "set CAPTURE=1 to regenerate README screenshots");
-  test.setTimeout(300_000);
+  test.setTimeout(600_000);
   const out = "../docs/screenshots/";
   await page.goto("/");
   await page.waitForTimeout(1500);

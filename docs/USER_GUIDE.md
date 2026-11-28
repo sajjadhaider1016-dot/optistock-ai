@@ -6,6 +6,10 @@
 * **Forgot password**: *Forgot your password?* sends a single-use link valid for 30 minutes. Resetting signs out every other session.
 * **Your own workspace**: *Create one* → organization, email, password (≥ 10 characters, an uppercase letter and a digit). You land in Data Management.
 
+## Guided tour
+
+The **Guided tour** button (bottom right of every app page) lists the seven steps of the 5-minute demo, ticks each step off as you visit it, and shows what to point out on the current page.
+
 ## 1. Data Management
 
 1. Drop a CSV/XLSX of sales lines (or *Choose file*). You see the row count, detected column mapping and a preview.

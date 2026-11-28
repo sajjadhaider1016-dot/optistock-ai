@@ -63,7 +63,7 @@ export default function ForecastingPage() {
     <>
       <PageHeader eyebrow="Forecasting engine" title="Demand Forecasting" description="Seven models evaluated by expanding-window rolling-origin backtests on identical folds. Intervals are empirical (backtest residual quantiles) and their coverage is checked on a held-out fold." />
       <Card>
-        <CardBody className="grid gap-4 md:grid-cols-[2fr_1.2fr_1fr_0.8fr_auto] md:items-end">
+        <CardBody className="grid gap-4 md:grid-cols-2 xl:grid-cols-[2.4fr_1.7fr_0.9fr_0.7fr_auto] md:items-end">
           <Field label="Product" htmlFor="product"><ProductPicker value={pid} onChange={(v) => { setPid(v); setRes(null); setCmp(null); }} products={products.data?.items} /></Field>
           <Field label="Model" htmlFor="model">
             <Select id="model" value={model} onChange={(e) => setModel(e.target.value)}>
