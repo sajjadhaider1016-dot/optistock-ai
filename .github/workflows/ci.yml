@@ -69,7 +69,7 @@ jobs:
         run: |
           (cd backend && uvicorn app.main:app --host 127.0.0.1 --port 8000 &)
           (cd frontend && npm start &)
-          npx --yes wait-on -t 120000 http://127.0.0.1:8000/api/v1/health http://127.0.0.1:3000
+          npx --yes wait-on -t 120000 http-get://127.0.0.1:8000/api/v1/health http-get://127.0.0.1:3000
           cd frontend && npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()

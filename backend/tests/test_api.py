@@ -264,3 +264,7 @@ def test_experiments_listed_newest_first_by_recorded_timestamp():
     stamps = [e["timestamp"] for e in items]
     assert stamps == sorted(stamps, reverse=True)
     assert items[0]["id"] == "benchmark_uci_top50_v3"
+
+
+def test_health_supports_head_for_uptime_monitors():
+    assert TestClient(app).head("/api/v1/health").status_code == 200
