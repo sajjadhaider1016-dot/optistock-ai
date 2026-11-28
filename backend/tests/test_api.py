@@ -257,3 +257,10 @@ def test_expired_demo_workspaces_are_purged():
     assert purge_expired_demos(db) >= 1
     assert db.get(Organization, old_id) is None and db.get(Organization, keep_id) is not None
     db.close()
+
+
+def test_experiments_listed_newest_first_by_recorded_timestamp():
+    items = TestClient(app).get("/api/v1/experiments").json()["items"]
+    stamps = [e["timestamp"] for e in items]
+    assert stamps == sorted(stamps, reverse=True)
+    assert items[0]["id"] == "benchmark_uci_top50_v3"

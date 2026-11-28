@@ -38,7 +38,7 @@ def list_experiments() -> list[dict]:
     if not d.exists():
         return []
     out = []
-    for p in sorted(d.glob("*.json"), key=lambda x: x.stat().st_mtime, reverse=True):
+    for p in sorted(d.glob("*.json")):
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -48,6 +48,9 @@ def list_experiments() -> list[dict]:
                     "timestamp": meta.get("timestamp"), "dataset": meta.get("dataset"),
                     "dataset_version": meta.get("dataset_version"), "seed": meta.get("seed"),
                     "n_products": meta.get("n_products")})
+    # newest run first, by the timestamp recorded in the experiment itself
+    # (file mtimes are not preserved by git checkouts or deployments)
+    out.sort(key=lambda e: e.get("timestamp") or "", reverse=True)
     return out
 
 

@@ -1,0 +1,11 @@
+frontend
+docs
+competition
+research/notebooks
+datasets/raw
+backend/.venv
+backend/tests
+backend/*.db
+**/node_modules
+**/__pycache__
+.playwright-results
