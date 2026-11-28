@@ -1,0 +1,31 @@
+# Local full stack with PostgreSQL:  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: optistock
+      POSTGRES_USER: optistock
+      POSTGRES_PASSWORD: optistock-local-only
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U optistock"]
+      interval: 5s
+      retries: 10
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    environment:
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://optistock:optistock-local-only@db:5432/optistock
+      SECRET_KEY: local-compose-secret-change-me-0123456789abcdef
+      CORS_ORIGINS: http://localhost:3000
+    ports: ["8000:8000"]
+    depends_on: { db: { condition: service_healthy } }
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports: ["3000:3000"]
+    depends_on: [backend]
+volumes:
+  pgdata:

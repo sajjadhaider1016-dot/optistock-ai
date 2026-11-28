@@ -1,0 +1,68 @@
+# Deployment
+
+**Status: prepared, not deployed.** No Vercel, Render or database credentials were available while building this, so nothing has been deployed and no live URL exists yet. Follow the steps below.
+
+Target topology: **Vercel** (Next.js) → same-origin rewrite → **Render** (FastAPI) → **Render PostgreSQL** (or Neon/Supabase).
+
+## 1. Push to GitHub
+
+```bash
+git remote add origin https://github.com/<you>/optistock-ai.git
+git push -u origin main
+```
+
+Decide on visibility first: the repository contains only public UCI-derived data and no secrets (`.env` is git-ignored).
+
+## 2. Backend + database on Render
+
+1. Render dashboard → **New → Blueprint** → select the repository. `render.yaml` creates:
+   * `optistock-db` (PostgreSQL) and
+   * `optistock-api` (Python web service, `rootDir: backend`).
+2. Render generates `SECRET_KEY` and injects `DATABASE_URL`. Set `CORS_ORIGINS` to your Vercel URL.
+3. `preDeployCommand: alembic upgrade head` runs migrations on every deploy.
+4. Health check: `GET /api/v1/health` must return `{"status": "ok", "database": true}`.
+
+Environment variables (see `.env.example`):
+
+| Variable | Production value |
+|---|---|
+| `ENVIRONMENT` | `production` (enforces a strong `SECRET_KEY`, HSTS) |
+| `DATABASE_URL` | from the managed database (`postgres://` and `postgresql://` are both accepted) |
+| `SECRET_KEY` | ≥ 32 random chars (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
+| `COOKIE_SECURE` | `true` |
+| `CORS_ORIGINS` | `https://<your-app>.vercel.app` |
+
+Alternative: any Docker host — `backend/Dockerfile` (runs migrations, then uvicorn on `$PORT`).
+
+## 3. Frontend on Vercel
+
+1. Vercel → **Add New Project** → import the repository → **Root Directory: `frontend`**.
+2. Environment variable `BACKEND_URL = https://optistock-api.onrender.com` (server-side only; used by the `/api/v1/*` rewrite).
+3. Deploy. Because the browser only calls the Vercel origin, the session cookie is first-party.
+
+## 4. Post-deploy verification (do not skip)
+
+A successful local build does not prove the deployment works. Check, in order:
+
+- [ ] `https://<api>/api/v1/health` → `status: ok`, `database: true`
+- [ ] `https://<app>/` landing page loads, calculator responds
+- [ ] Landing "Latest benchmark" panel shows numbers (experiment files shipped with the backend)
+- [ ] **Enter demo workspace** → dashboard shows 60 products
+- [ ] Run a forecast, open Inventory Planning, run a simulation, download the PDF
+- [ ] Register a real account in a private window; confirm it cannot see the demo workspace
+- [ ] Response headers include `Strict-Transport-Security` and `X-Frame-Options: DENY`
+- [ ] Run the E2E suite against production: `E2E_BASE_URL=https://<app> npx playwright test`
+
+## 5. Operations
+
+* **Free-tier cold starts**: Render free services sleep; the first request can take ~30–60 s. Warm the service before a live demo.
+* **Demo workspaces** accumulate (one organization per demo session). Purge periodically:
+  `DELETE FROM organizations WHERE is_demo AND created_at < now() - interval '2 days';` (cascades).
+* **Error monitoring (recommended)**: Sentry for FastAPI (`sentry-sdk[fastapi]`) and Next.js; alert on 5xx rate and health-check failures. Logs include `X-Request-ID` for correlation.
+* **Scaling out**: the auth rate limiter and forecast cache are in-process; use Redis for both before running multiple backend instances.
+
+## 6. Local full stack with PostgreSQL
+
+```bash
+docker compose up --build      # db:5432, backend:8000, frontend:3000
+```

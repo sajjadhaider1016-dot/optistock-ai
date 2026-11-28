@@ -1,0 +1,63 @@
+{
+  "rows_total": 541909,
+  "rows_used": 519735,
+  "flag_counts": {
+    "ok": 519735,
+    "cancellation": 9251,
+    "duplicate": 5268,
+    "reversed_by_cancellation": 2825,
+    "non_product": 2318,
+    "negative_quantity": 1336,
+    "invalid_price": 1176
+  },
+  "column_mapping": {
+    "invoice": "InvoiceNo",
+    "sku": "StockCode",
+    "description": "Description",
+    "quantity": "Quantity",
+    "date": "InvoiceDate",
+    "price": "UnitPrice",
+    "customer": "CustomerID",
+    "country": "Country"
+  },
+  "missing_values": {
+    "invoice": 0,
+    "sku": 0,
+    "description": 1454,
+    "quantity": 0,
+    "date": 0,
+    "price": 0,
+    "customer": 135080,
+    "country": 0
+  },
+  "cancelled_units": 275560.0,
+  "date_range": {
+    "start": "2010-12-01",
+    "end": "2011-12-09",
+    "days": 374
+  },
+  "products": 3906,
+  "decisions": "(also in docs/DATASET.md):\n  missing_sku / missing_date / missing_quantity \u2192 excluded (cannot attribute demand)\n  invalid_date                                  \u2192 excluded\n  duplicate                                     \u2192 exact duplicate rows after the first are excluded\n  cancellation   (invoice starts with \"C\")      \u2192 excluded from gross demand, counted separately\n  negative_quantity (not a cancellation)        \u2192 excluded (stock adjustments / damages in UCI data)\n  invalid_price  (price \u2264 0 or missing)         \u2192 excluded (free samples / adjustments)\n  non_product    (postage, fees, manual lines)  \u2192 excluded (service codes, not stocked goods)\nDemand definition: gross daily units sold per SKU from ``ok`` rows, with all\ncalendar days between first and last date filled with 0.",
+  "calendar_days_without_any_sales": 69,
+  "demand_classes": {
+    "lumpy": 3048,
+    "intermittent": 828,
+    "erratic": 30
+  },
+  "warnings": [
+    "69 calendar days have no sales for any product (e.g. closed days). They are kept as zero-demand days."
+  ],
+  "source": "https://archive.ics.uci.edu/static/public/352/online+retail.zip",
+  "doi": "10.24432/C5BW33",
+  "license": "CC BY 4.0",
+  "top_n_exported": 100,
+  "all_products_demand_classes": {
+    "lumpy": 3048,
+    "intermittent": 828,
+    "erratic": 30
+  },
+  "exported_products_demand_classes": {
+    "lumpy": 74,
+    "erratic": 26
+  }
+}

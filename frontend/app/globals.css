@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink-950: #070b14;
+  --color-ink-900: #0b1220;
+  --color-ink-850: #0f172a;
+  --color-ink-800: #141d31;
+  --color-ink-700: #1e293b;
+  --color-ink-600: #334155;
+  --color-ink-500: #64748b;
+  --color-ink-400: #94a3b8;
+  --color-ink-300: #cbd5e1;
+  --color-ink-200: #e2e8f0;
+  --color-ink-100: #eef1f5;
+  --color-ink-50: #f6f7f9;
+
+  --color-accent-600: #3654d8;
+  --color-accent-500: #4c6ef5;
+  --color-accent-400: #748ffc;
+  --color-accent-100: #e7ecff;
+  --color-accent-50: #f2f5ff;
+
+  --color-ok-600: #0f8a5f;
+  --color-ok-50: #e9f7f1;
+  --color-warn-600: #b45309;
+  --color-warn-50: #fdf4e7;
+  --color-risk-600: #c2334d;
+  --color-risk-50: #fcecef;
+
+  --radius-card: 10px;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html, body {
+  background: var(--color-ink-50);
+  color: var(--color-ink-850);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Recharts polish */
+.recharts-cartesian-axis-tick-value { font-size: 11px; fill: var(--color-ink-500); }
+.recharts-legend-item-text { font-size: 12px; color: var(--color-ink-600) !important; }
+.recharts-tooltip-wrapper { outline: none; }
+
+@keyframes fade-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.animate-in { animation: fade-up 260ms ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-in { animation: none; }
+}
+
+:focus-visible { outline: 2px solid var(--color-accent-500); outline-offset: 2px; }
+
+input[type="range"] { accent-color: var(--color-accent-600); }
