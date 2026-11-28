@@ -5,5 +5,8 @@
       "maxDuration": 60,
       "includeFiles": "{backend/app/**,datasets/processed/**,research/experiments/**}"
     }
-  }
+  },
+  "regions": [
+    "pdx1"
+  ]
 }
