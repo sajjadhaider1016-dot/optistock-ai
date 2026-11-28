@@ -1,11 +1,19 @@
+/** Display currency = the active dataset's currency (labels only, never converted). */
+let CURRENCY = "GBP";
+const SYMBOL: Record<string, string> = { GBP: "£", PKR: "Rs", USD: "$", EUR: "€", INR: "₹", AED: "AED", SAR: "SAR" };
+export function setCurrency(code: string | null | undefined) { if (code) CURRENCY = code; }
+export function getCurrency() { return CURRENCY; }
+export function currencySymbol(code: string = CURRENCY) { return SYMBOL[code] ?? code; }
+
 export const fmt = {
   num(v: number | null | undefined, digits = 0): string {
     if (v === null || v === undefined || Number.isNaN(v)) return "–";
     return v.toLocaleString("en-GB", { maximumFractionDigits: digits, minimumFractionDigits: digits });
   },
-  money(v: number | null | undefined, digits = 0, currency = "GBP"): string {
+  money(v: number | null | undefined, digits = 0, currency: string = CURRENCY): string {
     if (v === null || v === undefined || Number.isNaN(v)) return "–";
-    return v.toLocaleString("en-GB", { style: "currency", currency, maximumFractionDigits: digits, minimumFractionDigits: digits });
+    const locale = currency === "PKR" ? "en-PK" : currency === "INR" ? "en-IN" : "en-GB";
+    return v.toLocaleString(locale, { style: "currency", currency, currencyDisplay: currency === "PKR" ? "narrowSymbol" : "symbol", maximumFractionDigits: digits, minimumFractionDigits: digits });
   },
   pct(v: number | null | undefined, digits = 1): string {
     if (v === null || v === undefined || Number.isNaN(v)) return "–";

@@ -22,7 +22,7 @@ def _out(d: Dataset, active_id: int | None) -> dict:
             "filename": d.filename, "status": d.status, "n_products": d.n_products,
             "start_date": d.start_date.isoformat() if d.start_date else None,
             "end_date": d.end_date.isoformat() if d.end_date else None,
-            "version": d.version, "created_at": d.created_at.isoformat(),
+            "version": d.version, "currency": d.currency, "created_at": d.created_at.isoformat(),
             "is_active": d.id == active_id}
 
 
@@ -86,7 +86,8 @@ async def preview_upload(file: UploadFile = File(...), _: object = Depends(requi
 
 @router.post("/upload", status_code=201)
 async def upload(file: UploadFile = File(...), name: str = Form(""), mapping: str = Form(""),
-                 max_products: int = Form(100), org: Organization = Depends(get_org),
+                 max_products: int = Form(100), currency: str = Form(""),
+                 org: Organization = Depends(get_org),
                  _: object = Depends(require_writer), db: Session = Depends(get_db)):
     data = await _read_upload(file)
     fname = _safe_name(file.filename)
@@ -97,8 +98,11 @@ async def upload(file: UploadFile = File(...), name: str = Form(""), mapping: st
                                       for k, v in m.items())):
             raise DataValidationError("mapping must be a JSON object of strings")
         df = read_table(data, fname)
+        if currency and currency not in svc.CURRENCIES:
+            raise DataValidationError(f"currency must be one of {sorted(svc.CURRENCIES)}")
         ds = svc.import_transactions(db, org, df, name or fname, fname, m,
-                                     max_products=max(1, min(max_products, 300)))
+                                     max_products=max(1, min(max_products, 300)),
+                                     currency=currency or None)
     except (DataValidationError, json.JSONDecodeError) as exc:
         db.rollback()
         raise HTTPException(422, str(exc)) from exc

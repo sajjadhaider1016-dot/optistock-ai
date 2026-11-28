@@ -58,6 +58,7 @@ class Dataset(TimestampMixin, Base):
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     n_products: Mapped[int] = mapped_column(Integer, default=0)
     version: Mapped[str] = mapped_column(String(64), default="")  # content hash
+    currency: Mapped[str] = mapped_column(String(8), default="GBP", server_default="GBP")
 
 
 class Supplier(TimestampMixin, Base):

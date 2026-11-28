@@ -124,3 +124,15 @@ test("guided tour tracks progress through the demo", async ({ page }) => {
   await expect(page.getByTestId("tour-panel")).toContainText("2 of 7 steps visited");
   await expect(page.getByTestId("tour-panel")).toContainText("every excluded row is counted");
 });
+
+test("WhatsApp: reorder list becomes a ready-to-send purchase order", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByTestId("demo-button").click();
+  await page.waitForURL("**/app");
+  await page.goto("/app/inventory");
+  await expect(page.getByTestId("plan-row").first()).toBeVisible();
+  await page.getByTestId("wa-open").click();
+  await expect(page.getByTestId("wa-text")).toContainText("Purchase order – Demo workspace");
+  await page.getByLabel("Supplier WhatsApp number (optional)").fill("0300 1234567");
+  await expect(page.getByTestId("wa-link")).toHaveAttribute("href", /^https:\/\/wa\.me\/923001234567\?text=Purchase%20order/);
+});

@@ -4,10 +4,11 @@ import { Download, Save, ShoppingCart, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CostBreakdownChart } from "@/components/charts";
 import { ParametersImport } from "@/features/inventory/ParametersImport";
+import { WhatsAppShare } from "@/features/inventory/WhatsAppShare";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Notice, PageHeader, Select, Skeleton, Table, Tabs, Td, Th } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { api, ApiError, downloadUrl } from "@/lib/api";
-import { fmt } from "@/lib/format";
+import { currencySymbol, fmt } from "@/lib/format";
 import type { Plan, Product } from "@/types";
 
 const STATUS_TONE = { reorder: "risk", watch: "warn", ok: "ok", error: "neutral" } as const;
@@ -26,8 +27,8 @@ function Detail({ plan, onClose, onChanged }: { plan: Plan; onClose: () => void;
     setOnHand(String(p.inventory?.on_hand ?? 0));
   }, [prod.data]);
   const fields: [string, string, string][] = [
-    ["unit_cost", "Unit cost (£)", "0.01"], ["ordering_cost", "Ordering cost S (£/order)", "1"], ["holding_rate_annual", "Holding rate (per year, × unit cost)", "0.01"],
-    ["shortage_cost", "Shortage cost (£/unit)", "0.01"], ["lead_time_days", "Lead time L (days)", "1"], ["lead_time_std_days", "Lead-time σ (days)", "0.5"],
+    ["unit_cost", `Unit cost (${currencySymbol()})`, "0.01"], ["ordering_cost", `Ordering cost S (${currencySymbol()}/order)`, "1"], ["holding_rate_annual", "Holding rate (per year, × unit cost)", "0.01"],
+    ["shortage_cost", `Shortage cost (${currencySymbol()}/unit)`, "0.01"], ["lead_time_days", "Lead time L (days)", "1"], ["lead_time_std_days", "Lead-time σ (days)", "0.5"],
     ["moq", "Supplier MOQ (units)", "1"], ["pack_size", "Pack size", "1"], ["service_level", "Target cycle service level", "0.005"],
   ];
   const save = async () => {
@@ -119,7 +120,10 @@ export default function InventoryPage() {
     <>
       <PageHeader eyebrow="Mathematical engine" title="Inventory Planning"
         description="Safety stock, reorder point, EOQ and a constrained order quantity for every product, computed from its demand history and parameters. Click a row for the full derivation."
-        actions={<a href={downloadUrl(`/inventory/recommendations/export.csv?method=${method}&ss_method=${ssm}${sl ? `&service_level=${sl}` : ""}`)}><Button variant="outline" size="sm"><Download /> Export CSV</Button></a>} />
+        actions={<>
+          <WhatsAppShare lines={(data?.items ?? []).filter((p) => p.recommended_qty > 0).map((p) => ({ sku: p.sku, description: p.description, qty: p.recommended_qty, arrival: p.expected_arrival }))} />
+          <a href={downloadUrl(`/inventory/recommendations/export.csv?method=${method}&ss_method=${ssm}${sl ? `&service_level=${sl}` : ""}`)}><Button variant="outline" size="sm"><Download /> Export CSV</Button></a>
+        </>} />
       <ParametersImport onApplied={reload} />
       <Card className="mb-5">
         <CardBody className="flex flex-wrap items-end gap-4">

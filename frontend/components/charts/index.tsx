@@ -223,11 +223,11 @@ export function FrontierChart({ series, height = 280 }: { series: { key: string;
       <LineChart margin={{ top: 8, right: 16, bottom: 18, left: 4 }}>
         <CartesianGrid stroke={GRID} vertical={false} />
         <XAxis dataKey="x" type="number" domain={["auto", "auto"]} {...AXIS} tickFormatter={(v) => fmt.pct(v, 0)} allowDuplicatedCategory={false} label={{ value: "Achieved fill rate (simulated)", position: "insideBottom", offset: -10, style: { fontSize: 11, fill: "#64748b" } }} />
-        <YAxis dataKey="y" {...AXIS} width={64} tickFormatter={(v) => fmt.num(v)} label={{ value: "Total cost (£)", angle: -90, position: "insideLeft", offset: 0, style: { fontSize: 11, fill: "#64748b" } }} />
+        <YAxis dataKey="y" {...AXIS} width={64} tickFormatter={(v) => fmt.num(v)} label={{ value: "Total cost (£, UCI benchmark)", angle: -90, position: "insideLeft", offset: 0, style: { fontSize: 11, fill: "#64748b" } }} />
         <Tooltip content={({ active, payload }) => {
           if (!active || !payload?.length) return null;
           const p = payload[0].payload as { x: number; y: number; label: string };
-          return <div className="rounded-md border border-ink-200 bg-white px-3 py-2 text-[12px] shadow-lg"><p className="font-semibold">{p.label}</p><p>fill rate {fmt.pct(p.x)} · cost {fmt.money(p.y)}</p></div>;
+          return <div className="rounded-md border border-ink-200 bg-white px-3 py-2 text-[12px] shadow-lg"><p className="font-semibold">{p.label}</p><p>fill rate {fmt.pct(p.x)} · cost {fmt.money(p.y, 0, "GBP")}</p></div>;
         }} />
         <Legend verticalAlign="top" height={28} />
         {series.map((s) => (

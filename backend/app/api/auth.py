@@ -19,7 +19,7 @@ from ..core.security import (
     password_fingerprint,
     verify_password,
 )
-from ..models import Organization, User
+from ..models import Dataset, Organization, User
 from ..services.datasets import load_uci_sample
 from ..services.email import email_configured, send_email
 from .deps import auth_limiter, get_current_user
@@ -56,9 +56,12 @@ class ChangePasswordIn(BaseModel):
     new_password: str = Field(min_length=10, max_length=128)
 
 
-def _user_out(u: User, org: Organization) -> dict:
+def _user_out(u: User, org: Organization, db: Session | None = None) -> dict:
+    ds = db.get(Dataset, org.active_dataset_id) if (db is not None and org.active_dataset_id) else None
     return {"id": u.id, "email": u.email, "full_name": u.full_name, "role": u.role,
             "organization": {"id": org.id, "name": org.name, "is_demo": org.is_demo,
+                             "currency": org.currency,
+                             "active_dataset_currency": ds.currency if ds else org.currency,
                              "active_dataset_id": org.active_dataset_id,
                              "purchasing_budget": org.purchasing_budget,
                              "storage_capacity": org.storage_capacity}}
@@ -82,7 +85,7 @@ def register(body: RegisterIn, response: Response, db: Session = Depends(get_db)
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
     if not _password_ok(body.password):
         raise HTTPException(422, "Password must contain an uppercase letter and a digit")
-    org = Organization(name=body.organization)
+    org = Organization(name=body.organization, currency="PKR")
     db.add(org)
     db.flush()
     user = User(email=email, full_name=body.full_name, password_hash=hash_password(body.password),
@@ -134,7 +137,7 @@ def logout(response: Response):
 
 @router.get("/me")
 def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _user_out(user, db.get(Organization, user.organization_id))
+    return _user_out(user, db.get(Organization, user.organization_id), db)
 
 
 @router.post("/change-password", dependencies=[Depends(auth_limiter)])

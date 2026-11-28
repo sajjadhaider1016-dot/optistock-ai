@@ -17,8 +17,8 @@ function Calculator() {
   const [L, setL] = useState(7);
   const [sigmaL, setSigmaL] = useState(2);
   const [sl, setSl] = useState(0.95);
-  const [S, setS] = useState(25);
-  const [H, setH] = useState(0.6);
+  const [S, setS] = useState(2000);
+  const [H, setH] = useState(60);
   const r = useMemo(() => policy({ mu, sigma, L, sigmaL, sl, S, H, p: 2 }), [mu, sigma, L, sigmaL, sl, S, H]);
   return (
     <div className="rounded-xl border border-white/10 bg-ink-850/80 p-5 shadow-2xl shadow-black/30 backdrop-blur" aria-label="Interactive inventory calculator">
@@ -32,8 +32,8 @@ function Calculator() {
         <Slider id="c-L" label="Lead time L (days)" value={L} min={1} max={30} step={1} onChange={setL} />
         <Slider id="c-sL" label="Lead-time σL (days)" value={sigmaL} min={0} max={8} step={0.5} onChange={setSigmaL} />
         <Slider id="c-sl" label="Cycle service level" value={sl} min={0.8} max={0.995} step={0.005} onChange={setSl} format={(v) => fmt.pct(v, 1)} />
-        <Slider id="c-S" label="Ordering cost S (£)" value={S} min={1} max={200} step={1} onChange={setS} format={(v) => fmt.money(v)} />
-        <Slider id="c-H" label="Holding cost H (£/unit/yr)" value={H} min={0.05} max={5} step={0.05} onChange={setH} format={(v) => fmt.money(v, 2)} />
+        <Slider id="c-S" label="Ordering cost S (Rs/order)" value={S} min={100} max={20000} step={100} onChange={setS} format={(v) => fmt.money(v, 0, "PKR")} />
+        <Slider id="c-H" label="Holding cost H (Rs/unit/yr)" value={H} min={5} max={500} step={5} onChange={setH} format={(v) => fmt.money(v, 0, "PKR")} />
       </div>
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[["Safety stock", fmt.num(r.ss)], ["Reorder point", fmt.num(r.rop)], ["EOQ", fmt.num(r.Q)], ["Fill rate", fmt.pct(r.fill)]].map(([k, v]) => (

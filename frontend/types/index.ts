@@ -3,7 +3,7 @@ export interface User {
   email: string;
   full_name: string;
   role: "owner" | "analyst" | "viewer" | "demo";
-  organization: { id: number; name: string; is_demo: boolean; active_dataset_id: number | null; purchasing_budget: number | null; storage_capacity: number | null };
+  organization: { id: number; name: string; is_demo: boolean; currency?: string; active_dataset_currency?: string; active_dataset_id: number | null; purchasing_budget: number | null; storage_capacity: number | null };
 }
 
 export interface Product {
@@ -61,7 +61,7 @@ export interface SimResult {
   test_period: { start: string; end: string; days: number }; lead_time_draws: number[]; policies: PolicyResult[]; fairness: string; demand_source: string;
 }
 
-export interface Dataset { id: number; name: string; source: string; source_detail: string; filename: string | null; status: string; n_products: number; start_date: string | null; end_date: string | null; version: string; created_at: string; is_active: boolean; quality_report?: QualityReport; column_mapping?: Record<string, string | null> }
+export interface Dataset { id: number; name: string; source: string; source_detail: string; filename: string | null; status: string; n_products: number; start_date: string | null; end_date: string | null; version: string; currency?: string; created_at: string; is_active: boolean; quality_report?: QualityReport; column_mapping?: Record<string, string | null> }
 
 export interface QualityReport {
   rows_total: number; rows_used: number; flag_counts: Record<string, number>; column_mapping: Record<string, string | null>;

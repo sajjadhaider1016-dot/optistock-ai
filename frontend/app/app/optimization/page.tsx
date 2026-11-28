@@ -4,9 +4,10 @@ import { Download, Play, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CostBreakdownChart, ExportButton, LinesChart, PolicyMetricBars, TornadoChart, TrajectoryChart } from "@/components/charts";
 import { ProductPicker, useProducts } from "@/components/ProductPicker";
+import { WhatsAppShare } from "@/features/inventory/WhatsAppShare";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Notice, PageHeader, Select, Skeleton, Slider, Stat, Table, Tabs, Td, Th } from "@/components/ui";
 import { api, ApiError, downloadUrl } from "@/lib/api";
-import { fmt, policyLabel, policyShort } from "@/lib/format";
+import { currencySymbol, fmt, policyLabel, policyShort } from "@/lib/format";
 import type { PolicyResult, Product } from "@/types";
 
 interface LabResult {
@@ -88,14 +89,14 @@ function Lab() {
           <Slider id="lt" label="Lead time L (days)" value={p.lead_time_days} min={1} max={42} step={1} onChange={set("lead_time_days")} />
           <Slider id="lts" label="Lead-time uncertainty σL (days)" value={p.lead_time_std_days} min={0} max={10} step={0.5} onChange={set("lead_time_std_days")} />
           <Slider id="sl" label="Cycle service level target" value={p.service_level} min={0.8} max={0.995} step={0.005} onChange={set("service_level")} format={(v) => fmt.pct(v, 1)} />
-          <Slider id="S" label="Ordering cost S (£/order)" value={p.ordering_cost} min={1} max={250} step={1} onChange={set("ordering_cost")} format={(v) => fmt.money(v)} />
-          <Slider id="H" label="Holding cost H (£/unit/year)" value={p.holding_cost_annual} min={0.01} max={10} step={0.01} onChange={set("holding_cost_annual")} format={(v) => fmt.money(v, 2)} />
-          <Slider id="p" label="Shortage cost p (£/unit short)" value={p.shortage_cost} min={0} max={20} step={0.05} onChange={set("shortage_cost")} format={(v) => fmt.money(v, 2)} />
+          <Slider id="S" label={`Ordering cost S (${currencySymbol()}/order)`} value={p.ordering_cost} min={1} max={250} step={1} onChange={set("ordering_cost")} format={(v) => fmt.money(v)} />
+          <Slider id="H" label={`Holding cost H (${currencySymbol()}/unit/year)`} value={p.holding_cost_annual} min={0.01} max={10} step={0.01} onChange={set("holding_cost_annual")} format={(v) => fmt.money(v, 2)} />
+          <Slider id="p" label={`Shortage cost p (${currencySymbol()}/unit short)`} value={p.shortage_cost} min={0} max={20} step={0.05} onChange={set("shortage_cost")} format={(v) => fmt.money(v, 2)} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Storage cap (units)" htmlFor="cap"><Input id="cap" type="number" min={0} placeholder="none" value={p.capacity_units ?? ""} onChange={(e) => set("capacity_units")(e.target.value === "" ? null : Number(e.target.value))} /></Field>
-            <Field label="Budget / order (£)" htmlFor="bud"><Input id="bud" type="number" min={0} placeholder="none" value={p.budget_per_order ?? ""} onChange={(e) => set("budget_per_order")(e.target.value === "" ? null : Number(e.target.value))} /></Field>
+            <Field label={`Budget / order (${currencySymbol()})`} htmlFor="bud"><Input id="bud" type="number" min={0} placeholder="none" value={p.budget_per_order ?? ""} onChange={(e) => set("budget_per_order")(e.target.value === "" ? null : Number(e.target.value))} /></Field>
           </div>
-          <Field label="Unit cost (£)" htmlFor="uc"><Input id="uc" type="number" step="0.01" min={0} value={p.unit_cost} onChange={(e) => set("unit_cost")(Number(e.target.value))} /></Field>
+          <Field label={`Unit cost (${currencySymbol()})`} htmlFor="uc"><Input id="uc" type="number" step="0.01" min={0} value={p.unit_cost} onChange={(e) => set("unit_cost")(Number(e.target.value))} /></Field>
         </CardBody>
       </Card>
 
@@ -152,14 +153,14 @@ function Lab() {
               <Card>
                 <CardHeader title="Total cost vs order quantity" description="Analytic expected annual cost; the minimum of the total curve is the EOQ." action={<ExportButton rows={res.sensitivity.cost_vs_q} filename="cost_vs_q.csv" />} />
                 <CardBody>
-                  <LinesChart rows={res.sensitivity.cost_vs_q} x="q" xLabel="Order quantity Q (units)" yLabel="£ / year" xFmt={(v) => fmt.num(v)} yFmt={(v) => fmt.num(v)} refX={a?.order_qty}
+                  <LinesChart rows={res.sensitivity.cost_vs_q} x="q" xLabel="Order quantity Q (units)" yLabel={`${currencySymbol()} / year`} xFmt={(v) => fmt.num(v)} yFmt={(v) => fmt.num(v)} refX={a?.order_qty}
                     lines={[{ key: "total_excl_purchase", name: "Total", color: "#0b1220" }, { key: "ordering", name: "Ordering", color: "#64748b", dashed: true }, { key: "holding", name: "Holding", color: "#4c6ef5", dashed: true }, { key: "shortage", name: "Shortage", color: "#d97706", dashed: true }]} />
                 </CardBody>
               </Card>
               <Card>
                 <CardHeader title="Service level vs cost" description="Raising the target buys fill rate with safety stock — with diminishing returns." action={<ExportButton rows={res.sensitivity.service_level} filename="service_level_sensitivity.csv" />} />
                 <CardBody>
-                  <LinesChart rows={res.sensitivity.service_level} x="service_level" xLabel="Cycle service level target" yLabel="£ / year" xFmt={(v) => fmt.pct(v, 1)} yFmt={(v) => fmt.num(v)} refX={p.service_level}
+                  <LinesChart rows={res.sensitivity.service_level} x="service_level" xLabel="Cycle service level target" yLabel={`${currencySymbol()} / year`} xFmt={(v) => fmt.pct(v, 1)} yFmt={(v) => fmt.num(v)} refX={p.service_level}
                     lines={[{ key: "total_cost", name: "Total cost", color: "#0b1220" }, { key: "holding_cost", name: "Holding cost", color: "#4c6ef5", dashed: true }]} />
                 </CardBody>
               </Card>
@@ -206,7 +207,7 @@ function MultiProduct() {
       <Card>
         <CardHeader title="Constrained multi-product replenishment (MILP)" description="min Σ cycle cost(q) + p·(D/EOQ)·gap  s.t.  Σ c·q ≤ budget, Σ v·q ≤ capacity, q = pack·n, q ≥ MOQ·y, q ≤ target·y. Solved with SciPy/HiGHS." />
         <CardBody className="grid gap-4 sm:grid-cols-4 sm:items-end">
-          <Field label="Purchasing budget (£)" htmlFor="mb"><Input id="mb" type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="unlimited" /></Field>
+          <Field label={`Purchasing budget (${currencySymbol()})`} htmlFor="mb"><Input id="mb" type="number" min={0} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="unlimited" /></Field>
           <Field label="Free storage capacity (m³)" htmlFor="mc" hint="Unit volume per product is set in Inventory Planning"><Input id="mc" type="number" min={0} value={capacity} onChange={(e) => setCapacity(e.target.value)} placeholder="unlimited" /></Field>
           <Field label="Service level" htmlFor="msl"><Select id="msl" value={sl} onChange={(e) => setSl(e.target.value)}>{["0.9", "0.95", "0.975", "0.99"].map((v) => <option key={v} value={v}>{(Number(v) * 100).toFixed(1)}%</option>)}</Select></Field>
           <Button onClick={run} loading={busy} data-testid="run-optimization"><Play /> Optimize orders</Button>
@@ -224,6 +225,7 @@ function MultiProduct() {
           <Card>
             <CardHeader title="Recommended orders" action={<>
               <label className="flex items-center gap-1.5 text-[12px] text-ink-600"><input type="checkbox" checked={onlyOrders} onChange={(e) => setOnlyOrders(e.target.checked)} /> only products needing an order</label>
+              <WhatsAppShare lines={res.plans.filter((r) => r.quantity > 0).map((r) => ({ sku: r.sku, description: r.description, qty: r.quantity, arrival: r.expected_arrival }))} />
               <a href={downloadUrl(`/optimization/runs/${res.run_id}/export.csv`)}><Button size="sm" variant="outline"><Download /> CSV</Button></a>
             </>} />
             <Table>

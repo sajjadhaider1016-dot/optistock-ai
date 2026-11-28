@@ -50,3 +50,18 @@ describe("policy labels for safety-stock variants", () => {
     expect(policyLabel("forecast_driven[ses]|normal")).toBe("Forecast-driven (ses) · normal SS");
   });
 });
+
+import { buildOrderMessage, whatsappUrl } from "@/features/inventory/WhatsAppShare";
+describe("WhatsApp purchase order", () => {
+  it("formats lines and totals", () => {
+    const t = buildOrderMessage([{ sku: "A1", description: "Tea 500g", qty: 1200 }, { sku: "B2", description: "Sugar", qty: 40 }], "Multan Traders", new Date("2026-12-01"));
+    expect(t).toContain("Purchase order – Multan Traders");
+    expect(t).toContain("1. A1 – Tea 500g: 1,200 units");
+    expect(t).toContain("Total: 2 items, 1,240 units.");
+  });
+  it("normalises Pakistani numbers and encodes text", () => {
+    expect(whatsappUrl("hi there", "0300 1234567")).toBe("https://wa.me/923001234567?text=hi%20there");
+    expect(whatsappUrl("x", "+92 300 1234567")).toBe("https://wa.me/923001234567?text=x");
+    expect(whatsappUrl("x")).toBe("https://wa.me/?text=x");
+  });
+});

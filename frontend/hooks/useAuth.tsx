@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { setCurrency } from "@/lib/format";
 import type { User } from "@/types";
 
 interface AuthCtx { user: User | null; loading: boolean; refresh: () => Promise<User | null>; logout: () => Promise<void> }
@@ -12,6 +13,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const u = await api<User>("/auth/me", {}, 0);
+      setCurrency(u.organization.active_dataset_currency);
       setUser(u);
       return u;
     } catch {

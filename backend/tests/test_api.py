@@ -268,3 +268,26 @@ def test_experiments_listed_newest_first_by_recorded_timestamp():
 
 def test_health_supports_head_for_uptime_monitors():
     assert TestClient(app).head("/api/v1/health").status_code == 200
+
+
+def test_currency_follows_the_dataset():
+    from app.data.synthetic import synthetic_transactions
+    c = register("rupee@example.com", "Multan Traders")
+    me = c.get("/api/v1/auth/me").json()
+    assert me["organization"]["currency"] == "PKR"
+    data = synthetic_transactions(n_products=2, days=150).to_csv(index=False).encode()
+    up = c.post("/api/v1/datasets/upload", files={"file": ("s.csv", io.BytesIO(data), "text/csv")}).json()
+    assert up["currency"] == "PKR"
+    assert "PKR 2,000" in up["quality_report"]["assumptions"]["ordering_cost"]
+    p = c.get("/api/v1/products?page_size=1").json()["items"][0]
+    assert p["ordering_cost"] == 2000
+    assert c.get("/api/v1/auth/me").json()["organization"]["active_dataset_currency"] == "PKR"
+    uci = c.post("/api/v1/datasets/sample", json={"kind": "uci"}).json()
+    assert uci["currency"] == "GBP"  # real UK prices are never relabelled
+    assert c.get("/api/v1/auth/me").json()["organization"]["active_dataset_currency"] == "GBP"
+    usd = c.post("/api/v1/datasets/upload", files={"file": ("s.csv", io.BytesIO(data), "text/csv")},
+                 data={"currency": "USD"}).json()
+    assert usd["currency"] == "USD"
+    bad = c.post("/api/v1/datasets/upload", files={"file": ("s.csv", io.BytesIO(data), "text/csv")},
+                 data={"currency": "XYZ"})
+    assert bad.status_code == 422

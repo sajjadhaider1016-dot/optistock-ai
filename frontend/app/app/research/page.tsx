@@ -20,10 +20,10 @@ function PolicyTable({ rows }: { rows: Exp[] }) {
         {rows.map((r) => (
           <tr key={r.policy + (r.demand_class ?? "")} className={r.total_cost === minCost ? "bg-accent-50/60" : "hover:bg-ink-50"}>
             <Td className="font-medium">{policyLabel(r.policy)}</Td>
-            <Td className="tabular text-right">{fmt.money(r.total_cost)}</Td>
-            <Td className="tabular text-right">{fmt.money(r.ordering_cost)}</Td>
-            <Td className="tabular text-right">{fmt.money(r.holding_cost)}</Td>
-            <Td className="tabular text-right">{fmt.money(r.shortage_cost)}</Td>
+            <Td className="tabular text-right">{fmt.money(r.total_cost, 0, "GBP")}</Td>
+            <Td className="tabular text-right">{fmt.money(r.ordering_cost, 0, "GBP")}</Td>
+            <Td className="tabular text-right">{fmt.money(r.holding_cost, 0, "GBP")}</Td>
+            <Td className="tabular text-right">{fmt.money(r.shortage_cost, 0, "GBP")}</Td>
             <Td className="tabular text-right">{fmt.pct(r.fill_rate)}</Td>
             <Td className="tabular text-right">{fmt.pct(r.cycle_service_level)}</Td>
             <Td className="tabular text-right">{fmt.num(r.stockout_days, 1)}</Td>
@@ -138,7 +138,7 @@ export default function ResearchPage() {
               <tbody>{(e.policies.paired_tests as Exp[]).map((t) => (
                 <tr key={t.comparison} className="hover:bg-ink-50">
                   <Td className="font-medium">{t.comparison.split(" − ").map(policyLabel).join(" − ")}</Td>
-                  <Td className="tabular text-right">{t.wins}/{t.n}</Td><Td className="tabular text-right">{fmt.money(t.median_diff)}</Td>
+                  <Td className="tabular text-right">{t.wins}/{t.n}</Td><Td className="tabular text-right">{fmt.money(t.median_diff, 0, "GBP")}</Td>
                   <Td className="tabular text-right">{fmt.signedPct(t.median_relative_diff)}</Td><Td className="tabular text-right">{t.p_value === null ? "–" : t.p_value < 0.0001 ? t.p_value.toExponential(1) : t.p_value.toFixed(4)}</Td>
                   <Td>{t.p_value !== null && t.p_value < 0.05 ? <Badge tone="ok">p &lt; 0.05</Badge> : <Badge>n.s.</Badge>}</Td>
                 </tr>))}</tbody>
@@ -171,7 +171,7 @@ export default function ResearchPage() {
                   return (
                     <tr key={r.scenario + r.variant + r.policy} className={fdLoses ? "bg-warn-50" : r.total_cost === min ? "bg-ok-50/60" : ""}>
                       <Td>{r.scenario}</Td><Td className="text-ink-500">{r.variant}</Td><Td>{policyLabel(r.policy)}</Td>
-                      <Td className="tabular text-right">{fmt.money(r.total_cost)} <span className="text-ink-400">± {fmt.num(r.total_cost_sd)}</span></Td>
+                      <Td className="tabular text-right">{fmt.money(r.total_cost, 0, "GBP")} <span className="text-ink-400">± {fmt.num(r.total_cost_sd)}</span></Td>
                       <Td className="tabular text-right">{fmt.pct(r.fill_rate)}</Td><Td className="tabular text-right">{fmt.pct(r.cycle_service_level)}</Td><Td className="tabular text-right">{fmt.num(r.stockout_days, 1)}</Td>
                     </tr>
                   );

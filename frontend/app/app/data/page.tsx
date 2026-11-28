@@ -4,6 +4,7 @@ import { CheckCircle2, Database, FileUp, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Notice, PageHeader, Select, Skeleton, Table, Td, Th } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
+import { useAuth } from "@/hooks/useAuth";
 import { api, ApiError } from "@/lib/api";
 import { fmt, SOURCE_LABEL } from "@/lib/format";
 import { QualityReportView } from "@/components/QualityReport";
@@ -13,6 +14,9 @@ interface Preview { filename: string; rows: number; columns: string[]; detected_
 
 export default function DataPage() {
   const list = useApi<{ items: Dataset[] }>("/datasets");
+  const { user, refresh } = useAuth();
+  const [currency, setCur] = useState<string>("");
+  const reloadAll = () => { list.reload(); refresh(); };
   const active = list.data?.items.find((d) => d.is_active);
   const detail = useApi<Dataset>(active ? `/datasets/${active.id}` : null, [active?.id]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -41,12 +45,13 @@ export default function DataPage() {
     setBusy("import"); setErr(null);
     const fd = new FormData();
     fd.append("file", file); fd.append("name", name); fd.append("mapping", JSON.stringify(mapping));
-    try { setDone(await api<Dataset>("/datasets/upload", { method: "POST", body: fd })); setPv(null); setFile(null); list.reload(); }
+    fd.append("currency", currency || user?.organization.currency || "PKR");
+    try { setDone(await api<Dataset>("/datasets/upload", { method: "POST", body: fd })); setPv(null); setFile(null); reloadAll(); }
     catch (e) { setErr(e as ApiError); } finally { setBusy(null); }
   };
   const sample = async (kind: "uci" | "synthetic") => {
     setBusy(kind); setErr(null);
-    try { await api("/datasets/sample", { method: "POST", json: { kind } }); list.reload(); } catch (e) { setErr(e as ApiError); } finally { setBusy(null); }
+    try { await api("/datasets/sample", { method: "POST", json: { kind } }); reloadAll(); } catch (e) { setErr(e as ApiError); } finally { setBusy(null); }
   };
   const missingReq = pv ? pv.required.filter((r) => !mapping[r]) : [];
 
@@ -87,6 +92,9 @@ export default function DataPage() {
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-64"><Field label="Dataset name" htmlFor="dsname"><Input id="dsname" value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
+                  <div className="w-44"><Field label="Prices are in" htmlFor="dscur"><Select id="dscur" value={currency || user?.organization.currency || "PKR"} onChange={(e) => setCur(e.target.value)}>
+                    {[["PKR", "Rs · Pakistani rupee"], ["GBP", "£ · British pound"], ["USD", "$ · US dollar"], ["EUR", "€ · Euro"], ["INR", "₹ · Indian rupee"], ["AED", "AED · UAE dirham"], ["SAR", "SAR · Saudi riyal"]].map(([c, l]) => <option key={c} value={c}>{l}</option>)}
+                  </Select></Field></div>
                   <Button onClick={doImport} loading={busy === "import"} disabled={missingReq.length > 0} data-testid="import-button">Validate & import</Button>
                   {missingReq.length > 0 && <p className="text-[12px] text-risk-600">Map required: {missingReq.join(", ")}</p>}
                 </div>
@@ -126,12 +134,12 @@ export default function DataPage() {
                 <tr key={d.id} className={d.is_active ? "bg-accent-50/50" : ""}>
                   <Td className="font-medium">{d.name} {d.is_active && <Badge tone="accent">active</Badge>}</Td>
                   <Td><Badge tone={SOURCE_LABEL[d.source]?.tone ?? "neutral"}>{SOURCE_LABEL[d.source]?.label ?? d.source}</Badge></Td>
-                  <Td className="tabular text-right">{d.n_products}</Td>
+                  <Td className="tabular text-right">{d.n_products} <span className="text-[11px] text-ink-400">{d.currency}</span></Td>
                   <Td className="whitespace-nowrap">{fmt.date(d.start_date)} – {fmt.date(d.end_date)}</Td>
                   <Td className="font-mono text-[11px] text-ink-500">{d.version}</Td>
                   <Td className="whitespace-nowrap text-ink-500">{new Date(d.created_at).toLocaleString("en-GB")}</Td>
                   <Td className="whitespace-nowrap text-right">
-                    {!d.is_active && <Button size="sm" variant="ghost" onClick={async () => { await api(`/datasets/${d.id}/activate`, { method: "POST" }); list.reload(); }}>Activate</Button>}
+                    {!d.is_active && <Button size="sm" variant="ghost" onClick={async () => { await api(`/datasets/${d.id}/activate`, { method: "POST" }); reloadAll(); }}>Activate</Button>}
                     <Button size="sm" variant="ghost" aria-label={`Delete ${d.name}`} onClick={async () => { if (confirm(`Delete dataset "${d.name}" and all its products, forecasts and runs? This cannot be undone.`)) { await api(`/datasets/${d.id}`, { method: "DELETE" }); list.reload(); } }}><Trash2 /></Button>
                   </Td>
                 </tr>
