@@ -14,8 +14,9 @@ The **Guided tour** button (bottom right of every app page) lists the seven step
 
 1. Drop a CSV/XLSX of sales lines (or *Choose file*). You see the row count, detected column mapping and a preview.
 2. Correct the mapping if needed (`sku`, `date`, `quantity` are required; `price`, `invoice`, `customer` improve cleaning).
-3. *Validate & import*. The quality report lists every flag (cancellations, reversed sales, duplicates, invalid prices…) with counts — nothing is dropped silently.
-4. Switch between datasets in *Import history*. The active dataset drives every other page.
+3. Choose the currency the prices are in (*Prices are in*: rupees by default for a new workspace). Amounts are labelled in that currency; nothing is converted. Cost assumptions use local defaults (e.g. Rs 2,000 per order) until you import your own.
+4. *Validate & import*. The quality report lists every flag (cancellations, reversed sales, duplicates, invalid prices…) with counts — nothing is dropped silently.
+5. Switch between datasets in *Import history*; the app’s currency follows the active dataset. The active dataset drives every other page.
 
 ## 2. Dashboard
 
@@ -28,6 +29,8 @@ Pick a product, a model (or *Auto*) and a horizon (7/30/90 or custom ≤ 180). *
 ## 4. Inventory Planning
 
 **Bring your own numbers first.** In *Your stock levels & supplier terms*, click *Template CSV*. It contains every product with its current (assumed) values. Fill in your real on-hand stock, unit cost, ordering cost, holding rate, shortage cost, lead time and its variability, MOQ, pack size and target service level. Then *Upload*. The file is checked row by row and problems are listed with row numbers; nothing changes until you click *Apply*. A service level can be written as `0.95` or `95`.
+
+**Send the order.** *Send order on WhatsApp* (top right) turns every recommended order into a purchase-order message. Optionally type the supplier’s number (a local `0300…` number works); WhatsApp opens with the message ready for you to check and send. *Copy text* works for SMS or e-mail. The Multi-product plan in the Optimization Lab has the same button.
 
 **Safety stock method.** *Empirical (bootstrap)* is the default. It sizes safety stock from the actual distribution of demand (or forecast errors) over the lead time, including lumpy orders, closed days and lead-time variability. *Normal formula* is the textbook z·σ·√L, kept for comparison.
 

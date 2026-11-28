@@ -68,6 +68,8 @@ Counts above are from `datasets/processed/uci_online_retail_quality_report.json`
 
 All are editable per product in **Inventory Planning**; editing clears the `assumed` flag.
 
+Every dataset records its **currency** (labels only, never converted). The UCI sample is in GBP. A shop's own upload uses the currency chosen at import (PKR by default for new workspaces), and the assumed ordering cost is set in that currency (PKR 2,000, GBP 25, USD/EUR 30, INR 1,500, AED/SAR 100).
+
 ## Synthetic data (`backend/app/data/synthetic.py`)
 
 Seeded generators for `stable`, `seasonal`, `trending`, `intermittent`, `spikes`, and `regime_shift` demand. Used for robustness experiments and the offline demo dataset. **Never presented as real business results.**

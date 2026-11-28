@@ -12,7 +12,7 @@ OptiStock AI is a web application (Next.js + FastAPI + PostgreSQL) in which a bu
 |---|---|
 | Problem validation | `01_problem_and_validation.md`; real data analysis (lumpy demand, closed days); explicit plan for SME interviews and a pilot — clearly marked as not yet done |
 | Mathematical reasoning | EOQ, block-bootstrap safety stock with renewal-theory undershoot, loss-function fill rate, MILP, rolling-origin evaluation, paired statistics, ablation design (`docs/MATHEMATICAL_MODEL.md`) |
-| Artifact functionality | working app: 7 pages, auth, uploads, exports; 105 backend + 17 frontend + 7 end-to-end tests passing |
+| Artifact functionality | working app: 7 pages, auth, uploads, exports; 108 backend + 19 frontend + 8 end-to-end tests passing |
 | Measurable value | service 76 % → 90.5 % and cost −21 % from the safety-stock method (p = 0.008); honest negative results (forecasting, ML) |
 | Pitch quality | 5-minute demo below; landing page reads live results |
 
@@ -35,7 +35,7 @@ OptiStock AI is a web application (Next.js + FastAPI + PostgreSQL) in which a bu
 | 0:50 | Dashboard: banner + KPIs | "41 products are at or below their reorder point. Note the banner — stock and costs are assumptions until the owner enters theirs." |
 | 1:20 | Data Management → quality report | "541,909 lines; every exclusion counted — including an 80,995-unit order that was cancelled the same day." |
 | 1:50 | Forecasting → POPCORN HOLDER, SES, 30 days → *Compare models* | "Forecasts are judged on held-out weeks against naive baselines. Here simple methods win; the ML models overfit." |
-| 2:40 | Inventory Planning → *Template CSV* / *Upload* → click a row; toggle *Empirical* vs *Normal* | "A shop pastes in its own stock and supplier terms. ROP = forecast lead-time demand + safety stock from the real demand distribution; each step explained." |
+| 2:40 | Inventory Planning → *Template CSV* / *Upload* → click a row; toggle *Empirical* vs *Normal*; *Send order on WhatsApp* | "A shop pastes in its own stock and supplier terms. ROP = forecast lead-time demand + safety stock from the real demand distribution; each step explained. One tap sends the order to the supplier on WhatsApp, in rupees for local data." |
 | 3:10 | Optimization Lab → drag service level and lead-time σ | "Everything re-solves: EOQ, ROP, cost curves, simulated policies." Switch to *Multi-product plan*, budget £1,500 → optimize: "the solver decides which products get scarce money." |
 | 4:00 | Policy Simulator → *Run simulation* | "Same demand, same lead times, four policies: static policy runs out in Q4; adaptive ones don't." |
 | 4:30 | Research & Evidence → safety-stock table → download PDF | "Textbook formula: 76 % service. Our bootstrap: 90.5 %, 21 % cheaper (p = 0.008). Forecasting alone did not beat simple re-estimation." |
@@ -54,6 +54,7 @@ Backup: if the network fails, run locally (`README.md`), or show `docs/screensho
 * **So is forecasting useless?** Not useless, but over-rated for this problem. The largest gain came from distribution-free safety stock (service 76 % → 90.5 %, cost −21 %). Adaptive policies matter for trending or shifting demand. Better point accuracy did not reliably translate into lower cost (ρ = 0.27, n.s.).
 * **What is the bootstrap safety stock?** We resample blocks of consecutive real days to get the distribution of demand over a randomly drawn lead time. We add the amount by which stock is already below the reorder point when an order is triggered (renewal theory: size-biased demand × uniform). Safety stock is the 95th percentile. On normal data it matches the textbook formula within 8 %, which is unit-tested.
 * **Why not 95 % achieved?** On stationary demand it reaches 93.5–96.9 %. The UCI evaluation half contains the Christmas ramp, which history cannot foresee, and we report that gap rather than tuning it away.
+* **Does it fit how Pakistani shops work?** Prices show in the dataset’s own currency (rupees by default for a shop’s upload), and the reorder list becomes a WhatsApp purchase order, which is how most local orders are already placed.
 * **Can a real shop use it tomorrow?** Yes: download the template, fill in stock and supplier terms, upload. It is validated, all-or-nothing, and recommendations update immediately.
 * **Cycle service level vs fill rate?** CSL = probability a replenishment cycle has no stockout; fill rate = share of demand served. Reported separately.
 * **Why MILP?** Budget and storage couple products; integer packs and MOQ make it combinatorial. HiGHS solves the 60-product instance in well under a second.

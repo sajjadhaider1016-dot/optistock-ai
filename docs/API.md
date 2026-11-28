@@ -8,19 +8,19 @@ Base path `/api/v1`. Interactive OpenAPI docs: `http://localhost:8000/docs`.
 
 | Group | Method & path | Auth | Purpose |
 |---|---|---|---|
-| health | `GET /health` | – | status, DB connectivity, version |
+| health | `GET` / `HEAD /health` | – | status, DB connectivity, version (HEAD for uptime monitors) |
 | auth | `POST /auth/register` | – (rate-limited) | create organization + owner; sets cookie |
 | | `POST /auth/login` | – (rate-limited) | sign in |
 | | `POST /auth/demo` | – (rate-limited) | isolated demo workspace with UCI sample |
 | | `POST /auth/logout` | – | clear cookie |
-| | `GET /auth/me` | user | current user & organization |
+| | `GET /auth/me` | user | current user & organization, incl. `currency` and `active_dataset_currency` |
 | | `POST /auth/change-password` | user | change password (revokes other sessions) |
 | | `POST /auth/forgot-password` | – (rate-limited) | always 202 with a generic message; e-mails a 30-min single-use link if SMTP is configured |
 | | `POST /auth/reset-password` | – (rate-limited) | `{token, new_password}`; token invalid after use or any password change |
 | datasets | `GET /datasets` | user | list (import history) |
 | | `GET /datasets/{id}` | user | detail + quality report |
 | | `POST /datasets/preview` | writer | multipart `file` → columns, detected mapping, 15-row preview |
-| | `POST /datasets/upload` | writer | multipart `file`, `name`, `mapping` (JSON), `max_products` |
+| | `POST /datasets/upload` | writer | multipart `file`, `name`, `mapping` (JSON), `max_products`, `currency` (PKR, GBP, USD, EUR, INR, AED, SAR; default: the workspace's) |
 | | `POST /datasets/sample` | writer | `{"kind": "uci" \| "synthetic"}` |
 | | `POST /datasets/{id}/activate` · `DELETE /datasets/{id}` | writer | select / delete |
 | | `GET /datasets/{id}/demand-ranking` | user | top products by units |

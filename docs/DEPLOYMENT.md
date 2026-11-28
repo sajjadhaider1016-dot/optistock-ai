@@ -8,7 +8,7 @@
 | API (FastAPI) | Vercel project `optistock-api`, Python function, region `pdx1` | https://optistock-api.vercel.app (docs at `/docs`) |
 | Database | Neon PostgreSQL 17, `aws-us-west-2`, database `optistock` | (secret, in Vercel env) |
 
-Verified after deployment: health check reports the database connected; the 7 end-to-end tests pass against the live site (`E2E_BASE_URL=https://optistock-ai-pearl.vercel.app npx playwright test`). The API region is pinned next to the database: before that, the dashboard took 13 s; after, about 3 s. The first request after a quiet period takes about 10 s (function cold start), so open the site once before a demo.
+Verified after deployment: health check reports the database connected; the 8 end-to-end tests pass against the live site (`E2E_BASE_URL=https://optistock-ai-pearl.vercel.app npx playwright test`). The API region is pinned next to the database: before that, the dashboard took 13 s; after, about 3 s. The first request after a quiet period takes about 10 s (function cold start), so open the site once before a demo.
 
 How it was deployed (repeatable):
 
@@ -19,6 +19,8 @@ DATABASE_URL=... alembic -c backend/alembic.ini upgrade head   # migrations run 
 vercel deploy --prod
 cd frontend && vercel link --project optistock-ai && vercel env add BACKEND_URL production && vercel deploy --prod
 ```
+
+Schema changes ship as Alembic migrations run against Neon before deploying the API (`0002_dataset_currency` added the per-dataset currency). A scheduled GitHub workflow (`.github/workflows/keep-warm.yml`) pings the site every 10 minutes to avoid cold starts.
 
 The Render route below remains available as an alternative.
 
