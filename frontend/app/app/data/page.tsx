@@ -28,10 +28,13 @@ export default function DataPage() {
   const [err, setErr] = useState<ApiError | null>(null);
   const [done, setDone] = useState<Dataset | null>(null);
 
+  const { data: caps } = useApi<{ max_upload_mb: number }>("/auth/capabilities");
+  const maxMb = caps?.max_upload_mb ?? 25;
+
   const onPick = async (f: File | null) => {
     setFile(f); setPv(null); setErr(null); setDone(null);
     if (!f) return;
-    if (f.size > 25 * 1024 * 1024) { setErr(new ApiError(413, "File exceeds 25 MB limit")); return; }
+    if (f.size > maxMb * 1024 * 1024) { setErr(new ApiError(413, `File exceeds the ${maxMb} MB upload limit`)); return; }
     setBusy("preview");
     const fd = new FormData();
     fd.append("file", f);
@@ -61,7 +64,7 @@ export default function DataPage() {
       {err && <div className="mb-4"><ErrorState error={err} /></div>}
       <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
         <Card>
-          <CardHeader title="Upload sales transactions" description="CSV or Excel (.xlsx), up to 25 MB. Needs at least product, date and quantity columns; price, invoice and customer improve cleaning." />
+          <CardHeader title="Upload sales transactions" description={`CSV or Excel (.xlsx), up to ${maxMb} MB. Needs at least product, date and quantity columns; price, invoice and customer improve cleaning. Only daily totals are stored; your file and customer IDs are discarded.`} />
           <CardBody className="space-y-4">
             <div onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onPick(e.dataTransfer.files?.[0] ?? null); }}
               className="flex flex-col items-center justify-center rounded-md border border-dashed border-ink-300 bg-ink-50 px-6 py-8 text-center">

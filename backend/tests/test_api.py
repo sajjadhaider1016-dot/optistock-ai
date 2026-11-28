@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from app.core.database import Base, engine
 from app.main import app
 
-PW = "Str0ngPassword!"
+PW = "Str0ng-Inventory9"
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -231,15 +231,15 @@ def test_password_reset_flow_and_session_invalidation(monkeypatch):
     assert a.status_code == b.status_code == 202 and a.json() == b.json()
     token = sent["body"].split("token=")[1].split()[0]
     assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "weakpassword"}).status_code == 422
-    ok = TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "N3wPassword!"})
+    ok = TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "N3w-Inventory77"})
     assert ok.status_code == 200
     # single use: same token now invalid; old sessions revoked; new password works
-    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "An0therPass!"}).status_code == 400
+    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "An0ther-Stock88"}).status_code == 400
     assert other_session.get("/api/v1/auth/me").status_code == 401
     assert c.get("/api/v1/auth/me").status_code == 401
-    assert TestClient(app).post("/api/v1/auth/login", json={"email": "reset@example.com", "password": "N3wPassword!"}).status_code == 200
+    assert TestClient(app).post("/api/v1/auth/login", json={"email": "reset@example.com", "password": "N3w-Inventory77"}).status_code == 200
     # session tokens cannot be used as reset tokens and vice versa
-    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": "x" * 20, "new_password": "N3wPassword!"}).status_code == 400
+    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": "x" * 20, "new_password": "N3w-Inventory77"}).status_code == 400
 
 
 def test_expired_demo_workspaces_are_purged():

@@ -12,7 +12,11 @@ Base path `/api/v1`. Interactive OpenAPI docs: `http://localhost:8000/docs`.
 | auth | `POST /auth/register` | – (rate-limited) | create organization + owner; sets cookie |
 | | `POST /auth/login` | – (rate-limited) | sign in |
 | | `POST /auth/demo` | – (rate-limited) | isolated demo workspace with UCI sample |
-| | `POST /auth/logout` | – | clear cookie |
+| | `POST /auth/logout` | – | revoke this session server-side and clear cookie |
+| | `POST /auth/logout-all` | user | end every session of this user on every device |
+| | `GET /auth/export` | user | download all workspace data as JSON (privacy: access/portability) |
+| | `DELETE /auth/account` | owner/demo | `{confirm: "DELETE", password}`; permanently deletes the workspace and all its data |
+| | `GET /auth/capabilities` | – | `{password_reset_email, max_upload_mb}` |
 | | `GET /auth/me` | user | current user & organization, incl. `currency` and `active_dataset_currency` |
 | | `POST /auth/change-password` | user | change password (revokes other sessions) |
 | | `POST /auth/forgot-password` | – (rate-limited) | always 202 with a generic message; e-mails a 30-min single-use link if SMTP is configured |

@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     datasets_dir: Path = REPO_DIR / "datasets"
     experiments_dir: Path = REPO_DIR / "research" / "experiments"
     auth_rate_limit_per_minute: int = 20
+    rate_limits_enabled: bool = True
+    max_active_demos: int = 300
+    expose_api_docs: bool = False  # /docs and /openapi.json in production
     demo_ttl_hours: int = 24
     # Public URL of the frontend, used in password-reset e-mails
     app_url: str = "http://localhost:3000"

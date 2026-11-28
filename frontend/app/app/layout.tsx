@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, ChevronDown, Database, FlaskConical, LayoutDashboard, LineChart, LogOut, Menu, Sigma, Workflow, X } from "lucide-react";
+import { Boxes, ChevronDown, Database, FlaskConical, LayoutDashboard, LineChart, LogOut, Menu, Settings, Sigma, Workflow, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -30,7 +30,7 @@ const SECTIONS = [
       { href: "/app/research", label: "Research & Evidence", icon: FlaskConical },
     ],
   },
-  { label: "Data", items: [{ href: "/app/data", label: "Data Management", icon: Database }] },
+  { label: "Data", items: [{ href: "/app/data", label: "Data Management", icon: Database }, { href: "/app/settings", label: "Settings & Privacy", icon: Settings }] },
 ];
 const ALL = SECTIONS.flatMap((s) => s.items);
 

@@ -305,7 +305,7 @@ export default function Landing() {
           <Link href="/login" className={buttonVariants({ size: "lg" })}><BarChart3 /> Open OptiStock AI</Link>
         </div>
       </section>
-      <footer className="border-t border-white/10 bg-ink-950 py-6 text-center text-[12px] text-ink-500">OptiStock AI · prepared for the CASPAM Digital Artifact Olympiad (CDAO 2027), BZU Multan · UCI data © Chen (2015), CC BY 4.0</footer>
+      <footer className="border-t border-white/10 bg-ink-950 py-6 text-center text-[12px] text-ink-500">OptiStock AI · prepared for the CASPAM Digital Artifact Olympiad (CDAO 2027), BZU Multan · UCI data © Chen (2015), CC BY 4.0 · <a href="/privacy" className="hover:text-ink-300 underline">Privacy</a></footer>
     </div>
   );
 }

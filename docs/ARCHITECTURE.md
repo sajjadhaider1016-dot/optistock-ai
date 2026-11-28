@@ -9,7 +9,7 @@ flowchart LR
     NX["Next.js server<br/>rewrites /api/v1/* → backend"]
   end
   subgraph Render["Backend host (Render)"]
-    API["FastAPI<br/>auth · RBAC · validation · rate limit"]
+    API["FastAPI<br/>auth · RBAC · validation · rate limits · CSRF"]
     SVC["Service layer<br/>tenant-scoped queries"]
     subgraph Engines["Pure math engines (no I/O)"]
       DP["data.pipeline<br/>clean · flag · aggregate"]
@@ -83,14 +83,17 @@ erDiagram
 | Sessions | HS256 JWT in an `HttpOnly` cookie, 12 h expiry (demo 24 h); `Secure` + HSTS in production |
 | Authorization | server-side `organization_id` scoping on every query; roles `owner`, `analyst`, `viewer` (read-only), `demo` |
 | Demo isolation | each demo session creates its own organization seeded with public data |
-| Brute force | sliding-window rate limit on auth endpoints (per IP, in-memory; use Redis when scaling out) |
+| Brute force & abuse | database-backed limits (per account lockout, per client, global demo cap); keys stored as HMAC hashes — see [SECURITY.md](SECURITY.md) |
+| Session revocation | logout revokes the token id; "sign out everywhere" and password changes bump a per-user session epoch |
+| CSRF | `SameSite=Lax` cookie plus Origin check on state-changing requests |
+| Privacy | data export and permanent workspace deletion endpoints; raw uploads never stored |
 | Input validation | Pydantic schemas with bounds on every numeric parameter; horizon ≤ 180 days; simulation ≤ 1,500 days |
-| Uploads | extension allow-list (CSV/XLSX), 25 MB limit, row limit, parsed as strings, client file names never used as paths |
+| Uploads | extension allow-list (CSV/XLSX) plus content sniffing, `defusedxml`, configurable size limit (4 MB on Vercel), row limit, parsed as strings, client file names never used as paths |
 | Path traversal | experiment ids matched against `^[A-Za-z0-9_-]{1,80}$` and resolved inside the experiments directory |
 | SQL injection | SQLAlchemy ORM / bound parameters only |
 | CSV injection | cells beginning with `= + - @` are prefixed with `'` in exports |
 | Errors | structured `{error: {code, message}}`; unhandled exceptions logged with request id, generic 500 to clients |
-| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (both tiers) |
+| Headers | `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (both tiers); API adds `Cache-Control: no-store`, CSP `default-src 'none'`, COOP/CORP; docs hidden in production |
 | Secrets | environment variables only; production refuses to start with the dev `SECRET_KEY` |
 
 ## Performance

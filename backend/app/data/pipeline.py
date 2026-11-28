@@ -40,7 +40,7 @@ SYNONYMS = {
 NON_PRODUCT_CODES = {"POST", "DOT", "M", "D", "C2", "BANK CHARGES", "AMAZONFEE", "CRUK", "PADS",
                      "S", "B", "ADJUST", "ADJUST2", "TEST001", "TEST002", "GIFT_0001_10"}
 MAX_ROWS = 2_000_000
-ALLOWED_EXT = {".csv", ".xlsx", ".xls"}
+ALLOWED_EXT = {".csv", ".xlsx"}
 
 
 class DataValidationError(ValueError):
@@ -64,6 +64,11 @@ def read_table(content: bytes, filename: str) -> pd.DataFrame:
     ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext not in ALLOWED_EXT:
         raise DataValidationError(f"Unsupported file type '{ext}'. Allowed: CSV, XLSX.")
+    # check the content, not just the name (a renamed executable or archive is refused)
+    if ext == ".xlsx" and not content.startswith(b"PK\x03\x04"):
+        raise DataValidationError("This is not a valid Excel (.xlsx) file.")
+    if ext == ".csv" and b"\x00" in content[:8192]:
+        raise DataValidationError("This is not a text CSV file.")
     try:
         if ext == ".csv":
             for enc in ("utf-8", "latin-1"):

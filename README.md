@@ -133,6 +133,10 @@ jupyter notebook research/notebooks/reproduce_findings.ipynb  # recomputes headl
 
 **Deployed:** frontend on Vercel (https://optistock-ai-pearl.vercel.app), FastAPI as a Vercel Python function in `pdx1` (https://optistock-api.vercel.app), managed PostgreSQL 17 on Neon (us-west-2). The full end-to-end suite passes against the live site. Render and Docker configurations are also included. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+## Security & privacy
+
+Per-account lockouts, database-backed abuse limits, server-side session revocation, CSRF origin checks, strict security headers, upload content sniffing, and self-service data export and permanent deletion. Details and the tests behind each control: [docs/SECURITY.md](docs/SECURITY.md).
+
 ## Limitations
 
 Sales are treated as demand; inventory, lead-time and cost data are assumptions until you import your own; only one year of history; ~91 % achieved service vs a 95 % target under the Q4 ramp; ML forecasters underperform on this data; no background job queue. Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).

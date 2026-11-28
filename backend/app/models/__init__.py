@@ -39,6 +39,8 @@ class User(TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default="owner")  # owner | analyst | viewer | demo
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # incremented by "sign out everywhere": every token minted before is rejected
+    session_epoch: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
     organization: Mapped[Organization] = relationship(back_populates="users")
 
@@ -169,3 +171,21 @@ class Experiment(_RunMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     dataset_version: Mapped[str] = mapped_column(String(64), default="")
     seed: Mapped[int] = mapped_column(Integer, default=42)
+
+
+class RevokedToken(Base):
+    """Session tokens ended by logout before their natural expiry."""
+    __tablename__ = "revoked_tokens"
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class SecurityEvent(Base):
+    """Append-only log used for database-backed rate limits and lockouts.
+    ``key`` is a hashed identifier (never a raw IP address or e-mail)."""
+    __tablename__ = "security_events"
+    __table_args__ = (Index("ix_security_events_kind_key_at", "kind", "key", "created_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(40))
+    key: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

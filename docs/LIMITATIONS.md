@@ -27,7 +27,7 @@ Stated plainly so that judges, users and future contributors can calibrate trust
 
 13. **Password-reset e-mails need SMTP configuration.** The reset flow is implemented, but without `SMTP_*` settings the link is only written to the server log (development).
 14. **No background job queue.** Heavy runs (ML forecaster in simulation ≈ 10 s/product) execute synchronously; the proxy timeout is 180 s.
-15. **In-process rate limiting and caching.** Correct for a single instance; use Redis before scaling horizontally.
+15. **Rate limits live in PostgreSQL; the forecast cache is in-process.** Limits hold across serverless instances; a very high-traffic deployment would move both to Redis. Uploads on Vercel are limited to 4 MB by its request-body limit (larger files need the Docker deployment).
 16. **Demo workspaces** are purged automatically after `DEMO_TTL_HOURS` (checked whenever a new demo starts).
 17. **PostgreSQL** is verified in CI (migrations and the full backend suite on PostgreSQL 16) and in production (PostgreSQL 17 on Neon); local development uses SQLite.
 18. **Free-tier hosting.** The serverless API cold-starts in about 10 s after idle periods, and the in-process forecast cache resets with each new function instance.

@@ -136,3 +136,22 @@ test("WhatsApp: reorder list becomes a ready-to-send purchase order", async ({ p
   await page.getByLabel("Supplier WhatsApp number (optional)").fill("0300 1234567");
   await expect(page.getByTestId("wa-link")).toHaveAttribute("href", /^https:\/\/wa\.me\/923001234567\?text=Purchase%20order/);
 });
+
+test("privacy: notice, data export and permanent workspace deletion", async ({ page }) => {
+  await page.goto("/privacy");
+  await expect(page.getByRole("heading", { name: "How OptiStock AI handles your data" })).toBeVisible();
+  await page.goto("/login");
+  await page.getByTestId("demo-button").click();
+  await page.waitForURL("**/app");
+  await page.goto("/app/settings");
+  await expect(page.getByRole("heading", { name: "Settings & privacy" })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-data").click()]);
+  expect(download.suggestedFilename()).toMatch(/\.json$/);
+  const del = page.getByTestId("delete-workspace");
+  await expect(del).toBeDisabled();
+  await page.getByLabel('Type "DELETE" to confirm').fill("DELETE");
+  await del.click();
+  await page.waitForURL((u) => u.pathname === "/");
+  await page.goto("/app");
+  await page.waitForURL("**/login**");
+});

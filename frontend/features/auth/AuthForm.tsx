@@ -169,6 +169,7 @@ export function RegisterForm() {
         <FieldError msg={errors.password?.message} />
         {err && <Notice tone="risk">{err}</Notice>}
         <Button type="submit" className="w-full" loading={isSubmitting}>Create workspace <ArrowRight /></Button>
+        <p className="text-center text-[12px] text-ink-500">By creating a workspace you accept the <Link href="/privacy" className="text-accent-600 hover:underline">privacy notice</Link>. No ads, no trackers.</p>
       </form>
       <p className="mt-8 text-center text-[13px] text-ink-500">Have an account? <Link href="/login" className="font-medium text-accent-600 hover:underline">Sign in</Link></p>
     </>
