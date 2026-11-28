@@ -2,6 +2,8 @@
 
 **Intelligent Inventory. Mathematical Decisions.**
 
+**Live app:** https://optistock-ai-pearl.vercel.app (click *Try the demo workspace*) · **API:** https://optistock-api.vercel.app/docs
+
 A forecasting-driven inventory decision-support platform built as an industrial digital artifact for the **CASPAM Digital Artifact Olympiad (CDAO 2027), Bahauddin Zakariya University, Multan**. It combines demand forecasting, classical inventory mathematics, constrained optimization and day-by-day historical simulation in a working web application, backed by a reproducible benchmark on real retail data.
 
 ![Dashboard](docs/screenshots/dashboard.png)
@@ -128,7 +130,7 @@ jupyter notebook research/notebooks/reproduce_findings.ipynb  # recomputes headl
 
 ## Deployment
 
-Prepared for Vercel (frontend) + Render (backend + PostgreSQL) via `render.yaml`, `frontend/vercel.json`, Dockerfiles and GitHub Actions CI. **Not yet deployed** — see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the exact steps and post-deploy checklist.
+**Deployed:** frontend on Vercel (https://optistock-ai-pearl.vercel.app), FastAPI as a Vercel Python function in `pdx1` (https://optistock-api.vercel.app), managed PostgreSQL 17 on Neon (us-west-2). The full end-to-end suite passes against the live site. Render and Docker configurations are also included. Details: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Limitations
 

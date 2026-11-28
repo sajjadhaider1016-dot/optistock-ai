@@ -1,6 +1,26 @@
 # Deployment
 
-**Status: prepared, not deployed.** No Vercel, Render or database credentials were available while building this, so nothing has been deployed and no live URL exists yet. Follow the steps below.
+**Status: live.**
+
+| Part | Where | URL |
+|---|---|---|
+| Frontend (Next.js) | Vercel project `optistock-ai` | https://optistock-ai-pearl.vercel.app |
+| API (FastAPI) | Vercel project `optistock-api`, Python function, region `pdx1` | https://optistock-api.vercel.app (docs at `/docs`) |
+| Database | Neon PostgreSQL 17, `aws-us-west-2`, database `optistock` | (secret, in Vercel env) |
+
+Verified after deployment: health check reports the database connected; the 7 end-to-end tests pass against the live site (`E2E_BASE_URL=https://optistock-ai-pearl.vercel.app npx playwright test`). The API region is pinned next to the database: before that, the dashboard took 13 s; after, about 3 s. The first request after a quiet period takes about 10 s (function cold start), so open the site once before a demo.
+
+How it was deployed (repeatable):
+
+```bash
+vercel link --project optistock-api        # repository root: api/index.py + vercel.json
+vercel env add DATABASE_URL production     # Neon connection string; also SECRET_KEY, ENVIRONMENT=production, COOKIE_SECURE=true
+DATABASE_URL=... alembic -c backend/alembic.ini upgrade head   # migrations run from a workstation
+vercel deploy --prod
+cd frontend && vercel link --project optistock-ai && vercel env add BACKEND_URL production && vercel deploy --prod
+```
+
+The Render route below remains available as an alternative.
 
 Target topology: **Vercel** (Next.js) → same-origin rewrite → **Render** (FastAPI) → **Render PostgreSQL** (or Neon/Supabase).
 

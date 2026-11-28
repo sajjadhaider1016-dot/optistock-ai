@@ -71,4 +71,4 @@ Backup: if the network fails, run locally (`README.md`), or show `docs/screensho
 7. When to adapt: robustness table (trend/regime shift vs spikes/long lead times) and service-level vs cost frontier
 8. Where it fails (robustness table excerpt)
 9. Limitations & validation plan
-10. QR code to the deployed app / repository (add after deployment)
+10. QR codes to the live app (https://optistock-ai-pearl.vercel.app) and the repository (https://github.com/sajjadhaider1016-dot/optistock-ai)

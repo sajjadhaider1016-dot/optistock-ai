@@ -29,5 +29,5 @@ Stated plainly so that judges, users and future contributors can calibrate trust
 14. **No background job queue.** Heavy runs (ML forecaster in simulation ≈ 10 s/product) execute synchronously; the proxy timeout is 180 s.
 15. **In-process rate limiting and caching.** Correct for a single instance; use Redis before scaling horizontally.
 16. **Demo workspaces** are purged automatically after `DEMO_TTL_HOURS` (checked whenever a new demo starts).
-17. **PostgreSQL paths are exercised in CI only.** Local verification used SQLite (no Docker daemon was available); the CI workflow runs migrations and the full test suite on PostgreSQL 16 but has not yet been executed because the repository has not been pushed.
-18. **Not deployed.** Deployment configuration is complete, but no live URL exists until credentials are provided.
+17. **PostgreSQL** is verified in CI (migrations and the full backend suite on PostgreSQL 16) and in production (PostgreSQL 17 on Neon); local development uses SQLite.
+18. **Free-tier hosting.** The serverless API cold-starts in about 10 s after idle periods, and the in-process forecast cache resets with each new function instance.
