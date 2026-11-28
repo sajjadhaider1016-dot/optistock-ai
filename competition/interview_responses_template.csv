@@ -1,0 +1,2 @@
+shop_id,date,category,items_stocked,suppliers,q4_how_order_amount_decided,q5_order_frequency,q6_adjusts_for_eid_ramadan,q7_how_orders_sent,q8_stockouts_per_month,q9_customer_reaction,q10_slow_stock_share,q11_expired_or_damaged_rs,q12_lead_time_days,q13_longest_delay_days,q14_moq_or_packs,q15_would_use,q16_barriers,q17_shares_records,q18_quote
+Shop A,,,,,,,,,,,,,,,,,,,

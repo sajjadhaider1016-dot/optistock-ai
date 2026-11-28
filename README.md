@@ -32,6 +32,7 @@ Full tables: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Costs are simulated und
 * **Optimization**: multi-product MILP (SciPy/HiGHS) under budget and storage capacity; single-product Optimization Lab that re-solves live, with cost curves, service/lead-time sensitivity and a tornado chart.
 * **Simulator**: discrete-time, lost sales or backorders, stochastic lead times with common random numbers, four policies (baseline, static, re-estimation ablation, forecast-driven).
 * **Evidence**: seeded benchmark → JSON/CSV; Research page, Jupyter notebook and PDF report all read the same files.
+* **Made for local shops**: prices in rupees (each dataset keeps its own currency), and the reorder list goes to a supplier as a ready-to-send WhatsApp purchase order.
 * **Your own numbers**: bulk CSV/XLSX import of on-hand stock, costs, lead times, MOQ and pack sizes (template pre-filled with current values, validated with a dry run, never partially applied).
 * **Product**: secure multi-tenant auth (Argon2id, httpOnly JWT cookie, RBAC, password reset with single-use links, sessions revoked on password change), self-cleaning demo workspaces, CSV/JSON/PDF exports.
 
@@ -115,9 +116,9 @@ See [docs/DATASET.md](docs/DATASET.md) for every cleaning decision and assumptio
 ## Tests
 
 ```bash
-cd backend && pytest -q                           # 105 tests: math known-answers, empirical safety stock, forecasting, simulation, MILP, data, API/auth/tenancy
-cd frontend && npm test                           # 17 unit/component tests
-cd frontend && npx playwright test                # 7 E2E tests (needs backend :8000 and frontend :3000 running)
+cd backend && pytest -q                           # 108 tests: math known-answers, empirical safety stock, forecasting, simulation, MILP, data, API/auth/tenancy
+cd frontend && npm test                           # 19 unit/component tests
+cd frontend && npx playwright test                # 8 E2E tests (needs backend :8000 and frontend :3000 running)
 ```
 
 ## Reproduce the experiments
