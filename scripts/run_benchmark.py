@@ -42,7 +42,9 @@ OUT = ROOT / "research" / "experiments"
 COSTS = {"unit_cost": "0.6 × median selling price", "holding_cost_annual": "25% of unit cost",
          "shortage_cost": "0.4 × median selling price (lost gross margin)",
          "ordering_cost": "£25 per order", "lead_time": "7 days, σ = 2 days (sampled, shared by all policies)",
-         "service_level": "95% cycle service level target", "unmet_demand": "lost sales"}
+         "service_level": "95% cycle service level target", "unmet_demand": "lost sales",
+         "safety_stock": "empirical block-bootstrap quantile incl. review undershoot (default); "
+                         "rows marked |normal use z·σ·√(L) with lead-time variance"}
 
 
 def load(n_products: int):
@@ -105,16 +107,22 @@ def policy_benchmark(prods, series, forecasters, train_frac, seed):
         sku = str(p["sku"])
         d0, y = series[sku]
         split = int(len(y) * train_frac)
-        for fc in forecasters:
-            cfg = product_cfg(p, forecaster=fc, seed=seed)
+        runs = [(fc, "empirical") for fc in forecasters] + [(forecasters[0], "normal")]
+        for fc, ssm in runs:
+            cfg = product_cfg(p, forecaster=fc, seed=seed, safety_stock_method=ssm)
             comp = compare_policies(y[:split], y[split:], cfg, start_dow=d0.weekday(),
                                     start_doy=d0.timetuple().tm_yday - 1, keep_trajectory=False)
             for r in comp["results"]:
                 if r.policy != "forecast_driven" and fc != forecasters[0]:
                     continue  # baseline/traditional do not depend on the forecaster
+                if r.policy == "baseline" and ssm == "normal":
+                    continue  # baseline has no safety stock
                 name = r.policy if r.policy != "forecast_driven" else f"forecast_driven[{fc}]"
+                if ssm == "normal" and r.policy != "baseline":
+                    name += "|normal"
                 rows.append({"sku": sku, "demand_class": p["demand_class"],
-                             "zero_share": float(p["zero_share"]), "policy": name, **r.metrics})
+                             "zero_share": float(p["zero_share"]), "policy": name,
+                             "safety_stock_method": "n/a" if r.policy == "baseline" else ssm, **r.metrics})
         print(f"  policies {sku} done", flush=True)
     return pd.DataFrame(rows)
 
@@ -223,6 +231,13 @@ def findings(fc_summary, pol_summary, tests, rob, by_class_cost, corr):
                  f"frequent per-product winner: {winner['label']} ({winner['wins']} products).")
     by = {r["policy"]: r for r in pol_summary}
     for name, r in by.items():
+        if name.endswith("|normal") and name[:-7] in by:
+            e = by[name[:-7]]
+            f.append(f"Safety stock method for {name[:-7]}: mean cycle service level {r['cycle_service_level']:.1%} "
+                     f"(normal formula) → {e['cycle_service_level']:.1%} (empirical bootstrap) against a 95% "
+                     f"target; fill rate {r['fill_rate']:.1%} → {e['fill_rate']:.1%}; total cost "
+                     f"{e['total_cost'] / r['total_cost'] - 1:+.1%}.")
+    for name, r in by.items():
         f.append(f"{name}: total cost {r['total_cost']:,.0f}, fill rate {r['fill_rate']:.3f}, "
                  f"mean CSL {r['cycle_service_level']:.3f}, {r['stockout_days']:.1f} stockout days/product.")
     for t in tests:
@@ -301,7 +316,11 @@ def main():
     pol_df = policy_benchmark(prods, series, forecasters, train_frac, args.seed)
     pol_summary = summarise_policies(pol_df)
     tests = [paired(pol_df, f"forecast_driven[{fc}]", "traditional") for fc in forecasters]
-    tests += [paired(pol_df, f"forecast_driven[{forecasters[0]}]", "rolling_traditional"),
+    f0 = f"forecast_driven[{forecasters[0]}]"
+    tests += [paired(pol_df, "traditional", "traditional|normal"),
+              paired(pol_df, "rolling_traditional", "rolling_traditional|normal"),
+              paired(pol_df, f0, f0 + "|normal"),
+              paired(pol_df, f"forecast_driven[{forecasters[0]}]", "rolling_traditional"),
               paired(pol_df, "rolling_traditional", "traditional"),
               paired(pol_df, "traditional", "baseline"),
               paired(pol_df, f"forecast_driven[{forecasters[0]}]", "baseline")]

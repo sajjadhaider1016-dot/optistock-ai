@@ -190,3 +190,70 @@ def test_validation_errors_are_structured(owner):
 def test_experiment_path_traversal_blocked(owner):
     assert owner.get("/api/v1/experiments/..%2F..%2Fsecret").status_code in (404, 422)
     assert owner.get("/api/v1/experiments/does_not_exist").status_code == 404
+
+
+def test_bulk_parameter_import(owner):
+    t = owner.get("/api/v1/products/parameters/template.csv")
+    assert t.status_code == 200
+    header, first = t.text.splitlines()[:2]
+    assert header.startswith("sku,description,on_hand")
+    sku = first.split(",")[0]
+    good = f"sku,on_hand,lead_time_days,pack_size,service_level\n{sku},250,12,6,97.5\nNOPE,1,1,1,95\n"
+    dry = owner.post("/api/v1/products/parameters/import", files={"file": ("p.csv", io.BytesIO(good.encode()), "text/csv")},
+                     data={"dry_run": "true"}).json()
+    assert dry["applied"] is False and dry["valid_rows"] == 1 and dry["unknown_skus"] == ["NOPE"]
+    r = owner.post("/api/v1/products/parameters/import", files={"file": ("p.csv", io.BytesIO(good.encode()), "text/csv")}).json()
+    assert r["applied"] and r["updated"] == 1
+    pid = next(p["id"] for p in owner.get("/api/v1/products?page_size=200").json()["items"] if p["sku"] == sku)
+    prod = owner.get(f"/api/v1/products/{pid}").json()
+    assert prod["lead_time_days"] == 12 and prod["pack_size"] == 6 and prod["service_level"] == 0.975
+    assert prod["inventory"]["on_hand"] == 250 and prod["inventory"]["is_assumed"] is False
+    assert prod["params_assumed"] is False
+    bad = f"sku,lead_time_days,pack_size\n{sku},0,2.5\n"
+    b = owner.post("/api/v1/products/parameters/import", files={"file": ("p.csv", io.BytesIO(bad.encode()), "text/csv")}).json()
+    assert b["applied"] is False and b["error_count"] == 2
+    assert owner.get(f"/api/v1/products/{pid}").json()["lead_time_days"] == 12  # nothing partially applied
+    missing = owner.post("/api/v1/products/parameters/import", files={"file": ("p.csv", io.BytesIO(b"foo\n1\n"), "text/csv")})
+    assert missing.status_code == 422
+
+
+def test_password_reset_flow_and_session_invalidation(monkeypatch):
+    import app.api.auth as auth_mod
+    sent = {}
+    monkeypatch.setattr(auth_mod, "send_email", lambda to, subj, body: sent.update(to=to, body=body) or True)
+    c = register("reset@example.com", "Reset Co")
+    other_session = TestClient(app)
+    other_session.post("/api/v1/auth/login", json={"email": "reset@example.com", "password": PW})
+    assert other_session.get("/api/v1/auth/me").status_code == 200
+    # unknown e-mail gets the identical response
+    a = TestClient(app).post("/api/v1/auth/forgot-password", json={"email": "nobody@example.com"})
+    b = TestClient(app).post("/api/v1/auth/forgot-password", json={"email": "reset@example.com"})
+    assert a.status_code == b.status_code == 202 and a.json() == b.json()
+    token = sent["body"].split("token=")[1].split()[0]
+    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "weakpassword"}).status_code == 422
+    ok = TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "N3wPassword!"})
+    assert ok.status_code == 200
+    # single use: same token now invalid; old sessions revoked; new password works
+    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": token, "new_password": "An0therPass!"}).status_code == 400
+    assert other_session.get("/api/v1/auth/me").status_code == 401
+    assert c.get("/api/v1/auth/me").status_code == 401
+    assert TestClient(app).post("/api/v1/auth/login", json={"email": "reset@example.com", "password": "N3wPassword!"}).status_code == 200
+    # session tokens cannot be used as reset tokens and vice versa
+    assert TestClient(app).post("/api/v1/auth/reset-password", json={"token": "x" * 20, "new_password": "N3wPassword!"}).status_code == 400
+
+
+def test_expired_demo_workspaces_are_purged():
+    from datetime import UTC, datetime, timedelta
+
+    from app.api.auth import purge_expired_demos
+    from app.core.database import SessionLocal
+    from app.models import Organization
+    db = SessionLocal()
+    old = Organization(name="old demo", is_demo=True, created_at=datetime.now(UTC) - timedelta(days=3))
+    keep = Organization(name="real org", is_demo=False, created_at=datetime.now(UTC) - timedelta(days=30))
+    db.add_all([old, keep])
+    db.commit()
+    old_id, keep_id = old.id, keep.id
+    assert purge_expired_demos(db) >= 1
+    assert db.get(Organization, old_id) is None and db.get(Organization, keep_id) is not None
+    db.close()

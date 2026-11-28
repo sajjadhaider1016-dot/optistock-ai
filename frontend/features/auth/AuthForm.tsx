@@ -130,10 +130,11 @@ export function LoginForm() {
         {err && <Notice tone="risk">{err}</Notice>}
         <Button type="submit" className="w-full" loading={isSubmitting}>Sign in <ArrowRight /></Button>
       </form>
+      {params.get("reset") && <Notice className="mt-4">Password updated. Sign in with your new password; other sessions were signed out.</Notice>}
       <div className="my-6 flex items-center gap-3 text-[12px] text-ink-400"><span className="h-px flex-1 bg-ink-200" />or<span className="h-px flex-1 bg-ink-200" /></div>
       <DemoButton />
       <p className="mt-8 text-center text-[13px] text-ink-500">No account? <Link href="/register" className="font-medium text-accent-600 hover:underline">Create one</Link></p>
-      <p className="mt-2 text-center text-[12px] text-ink-400">Password reset needs an email provider and is not enabled in this build.</p>
+      <p className="mt-2 text-center text-[13px]"><Link href="/forgot-password" className="text-ink-500 hover:text-accent-600 hover:underline">Forgot your password?</Link></p>
     </>
   );
 }
@@ -171,5 +172,54 @@ export function RegisterForm() {
       </form>
       <p className="mt-8 text-center text-[13px] text-ink-500">Have an account? <Link href="/login" className="font-medium text-accent-600 hover:underline">Sign in</Link></p>
     </>
+  );
+}
+
+export function ForgotForm() {
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  return (
+    <form noValidate className="space-y-4" onSubmit={async (e) => {
+      e.preventDefault();
+      setErr(null);
+      // read from the DOM so input typed before hydration is not lost
+      const value = String(new FormData(e.currentTarget).get("email") ?? email).trim();
+      if (!loginSchema.shape.email.safeParse(value).success) { setErr("Enter a valid email"); return; }
+      setBusy(true);
+      try { const r = await api<{ message: string }>("/auth/forgot-password", { method: "POST", json: { email: value } }); setMsg(r.message); }
+      catch (e2) { setErr((e2 as ApiError).message); } finally { setBusy(false); }
+    }}>
+      <Field label="Email" htmlFor="email"><Input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      {err && <Notice tone="risk">{err}</Notice>}
+      {msg && <Notice>{msg} The link is valid for 30 minutes.</Notice>}
+      <Button type="submit" className="w-full" loading={busy}>Send reset link</Button>
+      <p className="text-center text-[13px] text-ink-500"><Link href="/login" className="font-medium text-accent-600 hover:underline">Back to sign in</Link></p>
+    </form>
+  );
+}
+
+const resetSchema = z.object({ password: registerSchema.shape.password, confirm: z.string() }).refine((v) => v.password === v.confirm, { message: "Passwords do not match", path: ["confirm"] });
+
+export function ResetForm() {
+  const router = useRouter();
+  const token = useSearchParams().get("token") ?? "";
+  const [err, setErr] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<z.infer<typeof resetSchema>>({ resolver: zodResolver(resetSchema) });
+  if (!token) return <Notice tone="risk">This page needs the link from the reset e-mail.</Notice>;
+  return (
+    <form noValidate className="space-y-4" onSubmit={handleSubmit(async (v) => {
+      setErr(null);
+      try { await api("/auth/reset-password", { method: "POST", json: { token, new_password: v.password } }); router.push("/login?reset=1"); }
+      catch (e) { setErr((e as ApiError).message); }
+    })}>
+      <Field label="New password" htmlFor="password" hint="At least 10 characters, with an uppercase letter and a digit."><Input id="password" type="password" autoComplete="new-password" {...register("password")} /></Field>
+      <FieldError msg={errors.password?.message} />
+      <Field label="Confirm password" htmlFor="confirm"><Input id="confirm" type="password" autoComplete="new-password" {...register("confirm")} /></Field>
+      <FieldError msg={errors.confirm?.message} />
+      {err && <Notice tone="risk">{err}</Notice>}
+      <Button type="submit" className="w-full" loading={isSubmitting}>Set new password</Button>
+    </form>
   );
 }

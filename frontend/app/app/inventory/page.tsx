@@ -3,6 +3,7 @@
 import { Download, Save, ShoppingCart, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CostBreakdownChart } from "@/components/charts";
+import { ParametersImport } from "@/features/inventory/ParametersImport";
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Field, Input, Notice, PageHeader, Select, Skeleton, Table, Tabs, Td, Th } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { api, ApiError, downloadUrl } from "@/lib/api";
@@ -58,10 +59,10 @@ function Detail({ plan, onClose, onChanged }: { plan: Plan; onClose: () => void;
             ["Daily demand (μ)", `${fmt.num(plan.mean_daily_demand, 1)} ${plan.method === "forecast" ? "(forecast)" : "(historical)"}`],
             ["σ (daily)", `${fmt.num(plan.sigma_daily, 1)} — ${plan.sigma_basis}`],
             ["Lead-time demand", fmt.num(plan.lead_time_demand, 1)],
-            ["Safety stock", `${fmt.num(plan.safety_stock, 1)} (z = ${plan.z.toFixed(3)})`],
+            ["Safety stock", plan.safety_stock_method === "empirical" ? `${fmt.num(plan.safety_stock, 1)} (bootstrap, ${fmt.pct(plan.service_level, 1)} quantile)` : `${fmt.num(plan.safety_stock, 1)} (z = ${plan.z.toFixed(3)})`],
             ["Reorder point", fmt.num(plan.reorder_point, 1)],
             ["EOQ", fmt.num(plan.eoq, 0)],
-            ["Expected fill rate", fmt.pct(plan.expected_fill_rate)],
+            ["Expected fill rate (normal approx.)", fmt.pct(plan.expected_fill_rate)],
           ].map(([k, v]) => (<div key={k} className="contents"><span className="text-ink-500">{k}</span><span className="tabular text-right text-ink-900">{v}</span></div>))}
         </div>
         <div className="rounded-md border border-ink-200 bg-ink-50 p-3 text-[13px]">
@@ -100,10 +101,11 @@ function Detail({ plan, onClose, onChanged }: { plan: Plan; onClose: () => void;
 
 export default function InventoryPage() {
   const [method, setMethod] = useState<"forecast" | "historical">("forecast");
+  const [ssm, setSsm] = useState<"empirical" | "normal">("empirical");
   const [sl, setSl] = useState<string>("");
   const [status, setStatus] = useState<string>("");
   const [sel, setSel] = useState<number | null>(null);
-  const q = `/inventory/recommendations?method=${method}&model=ses${sl ? `&service_level=${sl}` : ""}`;
+  const q = `/inventory/recommendations?method=${method}&model=ses&ss_method=${ssm}${sl ? `&service_level=${sl}` : ""}`;
   const { data, error, loading, reload } = useApi<{ items: Plan[] }>(q, [q]);
   const items = useMemo(() => (data?.items ?? []).filter((p) => !status || p.status === status), [data, status]);
   const selected = data?.items.find((p) => p.product_id === sel) ?? null;
@@ -117,12 +119,17 @@ export default function InventoryPage() {
     <>
       <PageHeader eyebrow="Mathematical engine" title="Inventory Planning"
         description="Safety stock, reorder point, EOQ and a constrained order quantity for every product, computed from its demand history and parameters. Click a row for the full derivation."
-        actions={<a href={downloadUrl(`/inventory/recommendations/export.csv?method=${method}${sl ? `&service_level=${sl}` : ""}`)}><Button variant="outline" size="sm"><Download /> Export CSV</Button></a>} />
+        actions={<a href={downloadUrl(`/inventory/recommendations/export.csv?method=${method}&ss_method=${ssm}${sl ? `&service_level=${sl}` : ""}`)}><Button variant="outline" size="sm"><Download /> Export CSV</Button></a>} />
+      <ParametersImport onApplied={reload} />
       <Card className="mb-5">
         <CardBody className="flex flex-wrap items-end gap-4">
           <div>
             <p className="mb-1.5 text-[12px] font-medium text-ink-600">Demand estimate</p>
             <Tabs value={method} onChange={setMethod} items={[{ value: "forecast", label: "Forecast-based (SES + backtest σ)" }, { value: "historical", label: "Traditional (historical μ, σ)" }]} />
+          </div>
+          <div>
+            <p className="mb-1.5 text-[12px] font-medium text-ink-600">Safety stock</p>
+            <Tabs value={ssm} onChange={setSsm} items={[{ value: "empirical", label: "Empirical (bootstrap)" }, { value: "normal", label: "Normal formula" }]} />
           </div>
           <div className="w-52">
             <Field label="Service level override" htmlFor="sl">

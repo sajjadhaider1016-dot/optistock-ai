@@ -9,6 +9,23 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+// Production CSP: same-origin only (the API is proxied), inline styles/scripts needed by Next.js.
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+if (process.env.NODE_ENV === "production") {
+  securityHeaders.push({ key: "Content-Security-Policy", value: csp });
+  securityHeaders.push({ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" });
+}
+
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,

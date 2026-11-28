@@ -27,6 +27,15 @@ class Settings(BaseSettings):
     experiments_dir: Path = REPO_DIR / "research" / "experiments"
     auth_rate_limit_per_minute: int = 20
     demo_ttl_hours: int = 24
+    # Public URL of the frontend, used in password-reset e-mails
+    app_url: str = "http://localhost:3000"
+    # Optional SMTP for password-reset e-mails (without it, reset links are only logged in development)
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
 
     @property
     def is_production(self) -> bool:

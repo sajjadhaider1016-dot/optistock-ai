@@ -3,6 +3,7 @@
 ## Getting in
 
 * **Demo**: Sign in page → *Enter demo workspace*. You get a private, temporary workspace with 60 real UCI products. Nothing you do there is visible to anyone else.
+* **Forgot password**: *Forgot your password?* sends a single-use link valid for 30 minutes. Resetting signs out every other session.
 * **Your own workspace**: *Create one* → organization, email, password (≥ 10 characters, an uppercase letter and a digit). You land in Data Management.
 
 ## 1. Data Management
@@ -21,6 +22,10 @@ KPIs computed from the active dataset: products, inventory value (Σ on-hand × 
 Pick a product, a model (or *Auto*) and a horizon (7/30/90 or custom ≤ 180). *Run forecast* shows history, held-out backtest forecasts (dashed orange), the forecast and its empirical interval. The accuracy table compares the model with naive and seasonal-naive baselines on the **same folds**. *Compare models* backtests all seven. Download the forecast CSV or chart data.
 
 ## 4. Inventory Planning
+
+**Bring your own numbers first.** In *Your stock levels & supplier terms*, click *Template CSV*. It contains every product with its current (assumed) values. Fill in your real on-hand stock, unit cost, ordering cost, holding rate, shortage cost, lead time and its variability, MOQ, pack size and target service level. Then *Upload*. The file is checked row by row and problems are listed with row numbers; nothing changes until you click *Apply*. A service level can be written as `0.95` or `95`.
+
+**Safety stock method.** *Empirical (bootstrap)* is the default. It sizes safety stock from the actual distribution of demand (or forecast errors) over the lead time, including lumpy orders, closed days and lead-time variability. *Normal formula* is the textbook z·σ·√L, kept for comparison.
 
 The table shows status, inventory position, demand rate, lead time, safety stock, ROP, EOQ and the recommended order for every product. Toggle *forecast-based* vs *traditional* demand estimates and override the service level. Click a row for the full derivation, warnings and the parameter form: enter your real on-hand stock, costs, lead time, MOQ and pack size and press *Save & recalculate*. *Record purchase order* adds the quantity to on-order, so the next recommendation accounts for it.
 

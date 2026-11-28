@@ -46,7 +46,8 @@ def open_order_qty(db: Session, org_id: int, product_id: int) -> float:
 
 @lru_cache(maxsize=4096)
 def _forecast_stats(key: tuple, y_bytes: bytes, model: str, L: int, dow: int, doy: int) -> tuple:
-    """Cached: (lead-time demand forecast, mean daily forecast, residual σ, backtest MAE)."""
+    """Cached: (lead-time demand forecast, mean daily forecast, residual σ, backtest MAE,
+    time-ordered backtest errors)."""
     y = np.frombuffer(y_bytes, dtype=float)
     fitted = make_model(model).fit(y, start_dow=dow, start_doy=doy)
     horizon = max(L, 30)
@@ -57,15 +58,17 @@ def _forecast_stats(key: tuple, y_bytes: bytes, model: str, L: int, dow: int, do
         res = [r for s in bt.residuals_by_step for r in s]
         sigma = float(np.std(res, ddof=1)) if len(res) > 2 else float(np.std(y))
         mae = bt.aggregate.get("mae")
+        errors = tuple(a - p for f in bt.folds for a, p in zip(f.actual, f.forecast))
     except ValueError:
         sigma, mae = float(np.std(y)), None
-    return float(fc[:L].sum()), float(fc[:30].mean()), sigma, mae
+        errors = tuple(y - y.mean())
+    return float(fc[:L].sum()), float(fc[:30].mean()), sigma, mae, errors
 
 
 def plan_product(db: Session, org: Organization, p: Product, method: str = "forecast",
                  model: str = "ses", service_level: float | None = None,
                  lead_time_days: float | None = None, budget: float | None = None,
-                 free_capacity: float | None = None) -> dict:
+                 free_capacity: float | None = None, ss_method: str = "empirical") -> dict:
     dates, y = product_series(db, org.id, p.id)
     inv = latest_inventory(db, org.id, p.id)
     on_hand = inv.on_hand if inv else 0.0
@@ -83,14 +86,18 @@ def plan_product(db: Session, org: Organization, p: Product, method: str = "fore
     forecast_mae = None
     if method == "forecast":
         dow, doy = calendar_offsets(dates[0])
-        ltd, mean_rate, sigma, forecast_mae = _forecast_stats(
+        ltd, mean_rate, sigma, forecast_mae, errors = _forecast_stats(
             (p.id, len(y)), y.astype(float).tobytes(), model, L_int, dow, doy)
-        sigma_basis = "std of rolling-origin forecast errors (daily)"
+        deviations = np.asarray(errors, float)
+        sigma_basis = "rolling-origin forecast errors"
     else:
         ltd, mean_rate, sigma = mu_hist * L, mu_hist, sd_hist
-        sigma_basis = "std of historical daily demand"
-    ss_res = F.safety_stock(z, sigma, L, p.lead_time_std_days, mean_rate)
-    ss = ss_res.value
+        recent = y[-365:]
+        deviations = recent - recent.mean()
+        sigma_basis = "historical daily demand"
+    ss, ss_used, ss_warn = F.protection_stock(ss_method, sl, L, p.lead_time_std_days, sigma, mean_rate,
+                                              deviations, y[-365:], seed=p.id)
+    warnings += ss_warn
     rop = F.reorder_point(ltd, ss)
     annual = mean_rate * F.DAYS_PER_YEAR
     H = p.holding_cost_annual
@@ -104,8 +111,9 @@ def plan_product(db: Session, org: Organization, p: Product, method: str = "fore
     ip = F.inventory_position(on_hand, on_order, backorders)
     dec = F.recommend_order(ip, rop, Q, p.moq, p.pack_size, p.unit_cost, budget,
                             p.unit_volume, free_capacity)
-    warnings += ss_res.warnings + dec.warnings
-    warnings += F.normality_warnings(mean_rate, sigma, L, p.zero_share)
+    warnings += dec.warnings
+    if ss_used == "normal":
+        warnings += F.normality_warnings(mean_rate, sigma, L, p.zero_share)
     sigma_L = F.lead_time_demand_sigma(sigma, L, p.lead_time_std_days, mean_rate)
     cost = F.expected_annual_cost(annual, max(Q, 1e-9) if Q > 0 else 0.0, p.ordering_cost, H, ss,
                                   sigma_L, z, p.shortage_cost, p.unit_cost)
@@ -121,6 +129,7 @@ def plan_product(db: Session, org: Organization, p: Product, method: str = "fore
         "inventory_position": ip, "as_of": as_of.isoformat(),
         "mean_daily_demand": mean_rate, "historical_mean_daily": mu_hist,
         "sigma_daily": sigma, "sigma_basis": sigma_basis, "forecast_mae": forecast_mae,
+        "safety_stock_method": ss_used,
         "lead_time_demand": ltd, "safety_stock": ss, "reorder_point": rop, "eoq": Q,
         "recommended_qty": dec.quantity, "unconstrained_qty": dec.unconstrained_quantity,
         "reorder_triggered": dec.reorder_triggered, "status": status,

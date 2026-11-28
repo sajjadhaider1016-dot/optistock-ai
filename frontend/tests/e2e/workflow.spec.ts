@@ -81,3 +81,34 @@ test("responsive: mobile layout shows menu button", async ({ page }) => {
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: "Optimization Lab" })).toBeVisible();
 });
+
+test("business data: download template, validate and apply own stock levels", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByTestId("demo-button").click();
+  await page.waitForURL("**/app");
+  await page.goto("/app/inventory");
+  await expect(page.getByTestId("plan-row").first()).toBeVisible();
+  const tpl = await page.request.get("/api/v1/products/parameters/template.csv");
+  const lines = (await tpl.text()).split("\n");
+  expect(lines[0]).toContain("sku,description,on_hand");
+  const sku = lines[1].split(",")[0];
+  const bad = `sku,lead_time_days\n${sku},0\n`;
+  await page.getByTestId("params-file").setInputFiles({ name: "bad.csv", mimeType: "text/csv", buffer: Buffer.from(bad) });
+  await expect(page.getByText(/1 problems found/)).toBeVisible();
+  const good = `sku,on_hand,lead_time_days,moq\n${sku},4321,10,12\n`;
+  await page.getByTestId("params-file").setInputFiles({ name: "good.csv", mimeType: "text/csv", buffer: Buffer.from(good) });
+  await expect(page.getByText(/Validation passed: 1 products/)).toBeVisible();
+  await page.getByTestId("params-apply").click();
+  await expect(page.getByText("Parameters updated")).toBeVisible();
+  await expect(page.getByTestId("plan-row").filter({ hasText: sku }).first()).toContainText("10");
+});
+
+test("forgot password page gives a non-revealing response", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.waitForURL("**/forgot-password");
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
+  await page.getByLabel("Email").fill("someone@example.com");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText(/If an account exists/)).toBeVisible();
+});

@@ -43,3 +43,10 @@ describe("formatting", () => {
     expect(policyLabel("traditional")).toBe("Traditional EOQ + ROP");
   });
 });
+
+describe("policy labels for safety-stock variants", () => {
+  it("marks normal-formula variants", () => {
+    expect(policyLabel("traditional|normal")).toBe("Traditional EOQ + ROP · normal SS");
+    expect(policyLabel("forecast_driven[ses]|normal")).toBe("Forecast-driven (ses) · normal SS");
+  });
+});

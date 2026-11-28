@@ -14,11 +14,11 @@ A forecasting-driven inventory decision-support platform built as an industrial 
 
 | | Result |
 |---|---|
-| Dynamic forecast-driven vs static EOQ/ROP | cheaper on **34/50** products, median **−8.9 %** cost (Wilcoxon p = 0.0065); fill rate 95.7 % vs 88.0 % |
-| Forecast-driven vs *re-estimated* EOQ/ROP (ablation) | **no significant difference** (24/50, median +0.6 %, p = 0.81). The gain comes from re-estimating parameters, not from forecasting skill. |
+| **Distribution-free safety stock** (block bootstrap + lead-time sampling + review undershoot) vs the textbook normal formula | achieved cycle service **75.8 % → 90.5 %** (static policy), **86.1 % → 91.6 %** (re-estimated), **83.9 % → 90.8 %** (forecast-driven); total cost **−21.5 %, −28.1 %, −6.0 %**; static policy cheaper per SKU, median −8.3 % (p = 0.008) |
+| Adaptive vs static policy | ~40 % lower total cost and fewer stockouts (2.0 vs 3.1 days/SKU), driven by SKUs with a Q4 ramp. Per-SKU difference not significant (p = 0.26) once safety stock is calibrated. |
 | Forecast accuracy | no model beat naive on pooled WAPE (0.969); random forest and gradient boosting were least accurate |
-| Accuracy vs inventory benefit | Spearman ρ = −0.02 (p = 0.90) |
-| Where it fails | stationary demand with long lead times (+5 %), seasonal demand with long uncertain lead times (+8.5 %), spikes (+2 %) |
+| Where forecast-driven fails | spiky demand (+12 %), seasonal demand with long uncertain lead times (+26 %); where it is essential: trends and regime shifts (static collapses to 10–29 % CSL) |
+| Remaining gap | ~91 % achieved vs 95 % target under the Q4 ramp; 93.5–96.9 % on stationary demand |
 
 Full tables: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Costs are simulated under stated assumptions, not observed savings ([docs/LIMITATIONS.md](docs/LIMITATIONS.md)).
 
@@ -26,11 +26,12 @@ Full tables: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md). Costs are simulated und
 
 * **Data pipeline**: CSV/XLSX ingestion, column auto-detection and mapping, record-level flags (cancellations, sales reversed by cancellations, duplicates, invalid prices, service codes), daily aggregation with zero days, Syntetos–Boylan demand classification, quality report.
 * **Forecasting**: naive, seasonal naive, moving average, SES, Croston-SBA, random forest, gradient boosting; leakage-safe features; rolling-origin evaluation (MAE, RMSE, WAPE, bias, MASE); empirical prediction intervals with measured calibration.
-* **Inventory math**: EOQ, safety stock with demand and lead-time variability, forecast-based reorder points, inventory position, MOQ/pack/budget/capacity-aware order quantities with explanations, analytic cost model, fill rate vs cycle service level.
+* **Inventory math**: EOQ, distribution-free safety stock (default) or the normal formula, forecast-based reorder points, inventory position, MOQ/pack/budget/capacity-aware order quantities with explanations, analytic cost model, fill rate vs cycle service level.
 * **Optimization**: multi-product MILP (SciPy/HiGHS) under budget and storage capacity; single-product Optimization Lab that re-solves live, with cost curves, service/lead-time sensitivity and a tornado chart.
 * **Simulator**: discrete-time, lost sales or backorders, stochastic lead times with common random numbers, four policies (baseline, static, re-estimation ablation, forecast-driven).
 * **Evidence**: seeded benchmark → JSON/CSV; Research page, Jupyter notebook and PDF report all read the same files.
-* **Product**: secure multi-tenant auth (Argon2id, httpOnly JWT cookie, RBAC), isolated demo workspaces, CSV/JSON/PDF exports.
+* **Your own numbers**: bulk CSV/XLSX import of on-hand stock, costs, lead times, MOQ and pack sizes (template pre-filled with current values, validated with a dry run, never partially applied).
+* **Product**: secure multi-tenant auth (Argon2id, httpOnly JWT cookie, RBAC, password reset with single-use links, sessions revoked on password change), self-cleaning demo workspaces, CSV/JSON/PDF exports.
 
 ## Architecture
 
@@ -100,15 +101,15 @@ See [docs/DATASET.md](docs/DATASET.md) for every cleaning decision and assumptio
 ## Tests
 
 ```bash
-cd backend && pytest -q                           # 95 tests: math known-answers, forecasting, simulation, MILP, data, API/auth/tenancy
+cd backend && pytest -q                           # 105 tests: math known-answers, empirical safety stock, forecasting, simulation, MILP, data, API/auth/tenancy
 cd frontend && npm test                           # 16 unit/component tests
-cd frontend && npx playwright test                # 4 E2E tests (needs backend :8000 and frontend :3000 running)
+cd frontend && npx playwright test                # 6 E2E tests (needs backend :8000 and frontend :3000 running)
 ```
 
 ## Reproduce the experiments
 
 ```bash
-python scripts/run_benchmark.py --products 50 --id my_run    # ~15 min
+python scripts/run_benchmark.py --products 50 --id my_run    # ~12 min
 python scripts/run_benchmark.py --quick                       # ~10 s smoke run
 jupyter notebook research/notebooks/reproduce_findings.ipynb  # recomputes headline statistics independently
 ```
@@ -119,7 +120,7 @@ Prepared for Vercel (frontend) + Render (backend + PostgreSQL) via `render.yaml`
 
 ## Limitations
 
-Sales are treated as demand; inventory, lead-time and cost data are assumptions; only one year of history; normal-approximation safety stock under-protects lumpy demand; ML forecasters underperform on this data; no password reset or background job queue. Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Sales are treated as demand; inventory, lead-time and cost data are assumptions until you import your own; only one year of history; ~91 % achieved service vs a 95 % target under the Q4 ramp; ML forecasters underperform on this data; no background job queue. Full list: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## Competition package
 

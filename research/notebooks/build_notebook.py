@@ -14,7 +14,7 @@ nb.cells = [
          "from scipy.stats import wilcoxon, spearmanr\n"
          "ROOT = Path.cwd()\nwhile not (ROOT / 'backend').exists():\n    ROOT = ROOT.parent\n"
          "sys.path.insert(0, str(ROOT / 'backend'))\n"
-         "EXP = json.loads((ROOT / 'research/experiments/benchmark_uci_top50_v2.json').read_text(encoding='utf-8'))\n"
+         "EXP = json.loads((ROOT / 'research/experiments/benchmark_uci_top50_v3.json').read_text(encoding='utf-8'))\n"
          "EXP['meta']['experiment_id'], EXP['meta']['dataset_version'], EXP['meta']['seed']"),
     md("## 1. Forecasting benchmark"),
     code("pd.DataFrame(EXP['forecasting']['summary'])[['label','mae','rmse','wape','bias','mase_median','wins']].round(3)"),
@@ -29,6 +29,16 @@ nb.cells = [
     code("stored = {t['comparison'].replace(' − ', ' - '): t for t in EXP['policies']['paired_tests']}\n"
          "for r in rows:\n    s = stored[r['comparison']]\n"
          "    assert s['wins'] == r['wins'] and abs(s['p_value'] - r['p']) < 1e-12, r\n'paired tests match stored values'"),
+    md("## 2b. Safety-stock method: normal formula vs distribution-free bootstrap"),
+    code("rows = []\n"
+         "for base in ['traditional', 'rolling_traditional', 'forecast_driven[ses]']:\n"
+         "    e, n = pol[pol.policy == base], pol[pol.policy == base + '|normal']\n"
+         "    rows.append(dict(policy=base, csl_normal=n.cycle_service_level.mean(),\n"
+         "                     csl_empirical=e.cycle_service_level.mean(),\n"
+         "                     fill_normal=n.fulfilled_demand.sum() / n.total_demand.sum(),\n"
+         "                     fill_empirical=e.fulfilled_demand.sum() / e.total_demand.sum(),\n"
+         "                     cost_change=e.total_cost.sum() / n.total_cost.sum() - 1))\n"
+         "pd.DataFrame(rows).round(3)"),
     md("## 3. Re-run one simulation from scratch"),
     code("from app.simulation.engine import SimConfig, compare_policies\n"
          "daily = pd.read_csv(ROOT / 'datasets/processed/uci_online_retail_top100_daily.csv', parse_dates=['date'])\n"

@@ -46,12 +46,14 @@ export const POLICY_COLOR: Record<string, string> = {
 };
 
 export function policyColor(key: string): string {
+  if (key.endsWith("|normal")) return "#cbd5e1";
   if (key.startsWith("forecast_driven[gradient")) return "#0f8a5f";
   if (key.startsWith("forecast_driven")) return POLICY_COLOR.forecast_driven;
   return POLICY_COLOR[key] ?? "#64748b";
 }
 
 export function policyLabel(key: string): string {
+  if (key.endsWith("|normal")) return `${policyLabel(key.slice(0, -7))} · normal SS`;
   const m = key.match(/^forecast_driven\[(.+)\]$/);
   if (m) return `Forecast-driven (${m[1].replace("_", " ")})`;
   return POLICY_LABEL[key] ?? key;
@@ -65,6 +67,7 @@ export const SOURCE_LABEL: Record<string, { label: string; tone: "accent" | "war
 
 /** Compact policy names for chart axes. */
 export function policyShort(key: string): string {
+  if (key.endsWith("|normal")) return `${policyShort(key.slice(0, -7))} (normal)`;
   const m = key.match(/^forecast_driven\[(.+)\]$/);
   if (m) return `Forecast (${m[1] === "gradient_boosting" ? "GB" : m[1].toUpperCase()})`;
   return { baseline: "Baseline", traditional: "Static EOQ/ROP", rolling_traditional: "Re-estimated", forecast_driven: "Forecast-driven" }[key] ?? key;

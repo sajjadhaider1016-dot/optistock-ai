@@ -53,7 +53,7 @@ function Calculator() {
 const CAPS = [
   { icon: Database, title: "Transparent data pipeline", body: "CSV/Excel ingestion, column mapping, and a record-level quality report: cancellations, reversals, duplicates and invalid prices are flagged, never silently dropped." },
   { icon: LineChart, title: "Seven forecasting models", body: "Naive, seasonal naive, moving average, exponential smoothing, Croston-SBA, random forest and gradient boosting — compared on identical rolling-origin folds." },
-  { icon: Boxes, title: "Inventory mathematics", body: "EOQ, safety stock with demand and lead-time uncertainty, reorder points, inventory position and MOQ / pack-size / budget-aware order quantities, each with an explanation." },
+  { icon: Boxes, title: "Inventory mathematics", body: "EOQ, reorder points and distribution-free safety stock (block bootstrap with lead-time uncertainty and review undershoot), MOQ / pack-size / budget-aware order quantities, each explained." },
   { icon: Sigma, title: "Constrained optimization", body: "A mixed-integer program allocates a purchasing budget and storage capacity across products, solved with HiGHS via SciPy." },
   { icon: Workflow, title: "Historical policy simulator", body: "Day-by-day replay with lead times, lost sales or backorders, comparing baseline, static EOQ/ROP, a re-estimation ablation and a forecast-driven policy on identical demand." },
   { icon: FlaskConical, title: "Reproducible evidence", body: "A seeded benchmark writes every metric to JSON; the app, notebook and PDF report read the same files." },
@@ -80,8 +80,10 @@ function Evidence() {
     }).catch(() => setFailed(true));
     fetch("/api/v1/datasets/public/uci-quality").then((r) => (r.ok ? r.json() : null)).then(setQ).catch(() => {});
   }, []);
-  const tests = exp?.policies?.paired_tests ?? [];
-  const pol = exp?.policies?.summary ?? [];
+  const KEY_TESTS = ["traditional − traditional|normal", "forecast_driven[ses] − traditional", "forecast_driven[ses] − baseline"];
+  const allTests: any[] = exp?.policies?.paired_tests ?? [];
+  const tests = KEY_TESTS.map((k) => allTests.find((t) => t.comparison === k)).filter(Boolean);
+  const pol = (exp?.policies?.summary ?? []).filter((r: any) => !String(r.policy).includes("gradient"));
   return (
     <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
       <div>
@@ -109,11 +111,11 @@ function Evidence() {
         {exp && (
           <>
             <table className="mt-4 w-full text-[13px]">
-              <thead><tr className="text-left text-[11px] uppercase tracking-wide text-ink-500"><th className="py-1.5">Policy (historical simulation)</th><th className="text-right">Fill rate</th><th className="text-right">Stockout days / product</th></tr></thead>
-              <tbody>{pol.map((r: any) => <tr key={r.policy} className="border-t border-ink-100"><td className="py-1.5">{policyLabel(r.policy)}</td><td className="tabular text-right">{fmt.pct(r.fill_rate)}</td><td className="tabular text-right">{fmt.num(r.stockout_days, 1)}</td></tr>)}</tbody>
+              <thead><tr className="text-left text-[11px] uppercase tracking-wide text-ink-500"><th className="py-1.5">Policy (historical simulation)</th><th className="text-right">Cycle service</th><th className="text-right">Fill rate</th><th className="text-right">Stockout days</th></tr></thead>
+              <tbody>{pol.map((r: any) => <tr key={r.policy} className={`border-t border-ink-100 ${String(r.policy).endsWith("|normal") ? "text-ink-400" : ""}`}><td className="py-1.5">{policyLabel(r.policy)}</td><td className="tabular text-right">{fmt.pct(r.cycle_service_level)}</td><td className="tabular text-right">{fmt.pct(r.fill_rate)}</td><td className="tabular text-right">{fmt.num(r.stockout_days, 1)}</td></tr>)}</tbody>
             </table>
             <ul className="mt-4 space-y-1.5 text-[12.5px] text-ink-600">
-              {tests.slice(0, 3).map((t: any) => (
+              {tests.map((t: any) => (
                 <li key={t.comparison}>{t.comparison.split(" − ").map(policyLabel).join(" vs ")}: cheaper on {t.wins}/{t.n} products, median {fmt.signedPct(t.median_relative_diff)} (Wilcoxon p = {t.p_value === null ? "–" : t.p_value < 0.001 ? t.p_value.toExponential(1) : t.p_value.toFixed(3)})</li>
               ))}
             </ul>
@@ -229,8 +231,8 @@ export default function Landing() {
             <li>• Historical sales are treated as demand; sales lost to past stockouts are invisible.</li>
             <li>• Lead times, costs and stock levels are assumptions; results are simulated, not observed savings.</li>
             <li>• About one year of data: annual seasonality cannot be learned from a single cycle.</li>
-            <li>• Many SKUs are lumpy, which strains the normal approximation behind safety-stock formulas.</li>
-            <li>• The forecast-driven policy is not universally better; the benchmark reports where it loses.</li>
+            <li>• Distribution-free safety stock raises achieved service from 76–86% to about 91%, still short of a 95% target when demand ramps up.</li>
+            <li>• No policy wins everywhere: calibrated static policies are best for stable demand, adaptive ones for trends and shifts.</li>
           </ul>
         </div>
       </section>

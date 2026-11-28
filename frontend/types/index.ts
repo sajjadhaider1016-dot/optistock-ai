@@ -19,7 +19,7 @@ export interface Plan {
   service_level: number; z: number; lead_time_days: number; lead_time_std_days: number;
   on_hand: number; on_order: number; backorders: number; inventory_position: number; as_of: string;
   mean_daily_demand: number; historical_mean_daily: number; sigma_daily: number; sigma_basis: string;
-  forecast_mae: number | null; lead_time_demand: number; safety_stock: number; reorder_point: number; eoq: number;
+  forecast_mae: number | null; safety_stock_method?: "empirical" | "normal"; lead_time_demand: number; safety_stock: number; reorder_point: number; eoq: number;
   recommended_qty: number; unconstrained_qty: number; reorder_triggered: boolean; status: "reorder" | "watch" | "ok" | "error";
   expected_arrival: string | null; order_cost_estimate: number;
   expected_annual_cost: { ordering: number; holding: number; shortage: number; purchase: number; total_excl_purchase: number; total: number };

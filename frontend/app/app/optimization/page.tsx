@@ -30,6 +30,7 @@ function Lab() {
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [trajPolicy, setTrajPolicy] = useState("forecast_driven");
+  const [ssm, setSsm] = useState<"empirical" | "normal">("empirical");
   const seq = useRef(0);
 
   // seed sliders with the selected product's parameters
@@ -48,7 +49,7 @@ function Lab() {
       setBusy(true);
       setErr(null);
       try {
-        const body: Record<string, unknown> = { ...p, simulate: true };
+        const body: Record<string, unknown> = { ...p, simulate: true, safety_stock_method: ssm };
         if (mode === "product") { body.product_id = pid; delete body.mean_daily; delete body.std_daily; }
         const r = await api<LabResult>("/optimization/lab", { method: "POST", json: body });
         if (id === seq.current) setRes(r);
@@ -56,7 +57,7 @@ function Lab() {
       finally { if (id === seq.current) setBusy(false); }
     }, 450);
     return () => clearTimeout(t);
-  }, [p, pid, mode]);
+  }, [p, pid, mode, ssm]);
 
   const set = <K extends keyof Params>(k: K) => (v: Params[K]) => setP((o) => ({ ...o, [k]: v }));
   const a = res?.analytic;
@@ -80,6 +81,10 @@ function Lab() {
               <Slider id="sd" label="Daily demand σ" value={p.std_daily} min={0} max={200} step={1} onChange={set("std_daily")} />
             </>
           )}
+          <div>
+            <p className="mb-1.5 text-[12px] font-medium text-ink-600">Safety stock in simulation</p>
+            <Tabs value={ssm} onChange={setSsm} items={[{ value: "empirical", label: "Empirical" }, { value: "normal", label: "Normal" }]} />
+          </div>
           <Slider id="lt" label="Lead time L (days)" value={p.lead_time_days} min={1} max={42} step={1} onChange={set("lead_time_days")} />
           <Slider id="lts" label="Lead-time uncertainty σL (days)" value={p.lead_time_std_days} min={0} max={10} step={0.5} onChange={set("lead_time_std_days")} />
           <Slider id="sl" label="Cycle service level target" value={p.service_level} min={0.8} max={0.995} step={0.005} onChange={set("service_level")} format={(v) => fmt.pct(v, 1)} />

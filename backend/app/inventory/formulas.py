@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+import numpy as np
 from scipy.stats import norm
 
 DAYS_PER_YEAR = 365.0
@@ -280,3 +281,88 @@ def recommend_order(inv_position: float, reorder_pt: float, base_qty: float,
     if q <= 0 and unconstrained > 0:
         warns.append("Reorder needed but constraints prevent any order: stockout risk is elevated.")
     return OrderDecision(float(q), True, float(unconstrained), expl, warns, binding)
+
+
+# ---------------------------------------------------------------------------
+# Distribution-free (empirical) protection level
+# ---------------------------------------------------------------------------
+
+SAFETY_STOCK_METHODS = ("normal", "empirical")
+
+
+def empirical_lead_time_quantile(series, lead_time_days: float, lead_time_std_days: float,
+                                 service_level: float, n_samples: int = 4000,
+                                 seed: int = 0, undershoot_demand=None) -> Result | None:
+    """α-quantile of the sum of ``series`` over a (possibly random) lead time,
+    estimated with a moving-block bootstrap.
+
+    Each sample draws a lead time L_i = max(1, round(N(L, σ_L))) and a random
+    start day, then sums ``series`` over L_i *consecutive* days. Consecutive
+    blocks keep weekday closures, autocorrelation and lumpy wholesale orders
+    that the normal approximation smooths away. ``series`` is either demand
+    minus its mean (traditional policies) or daily forecast errors
+    (forecast-driven policy), so the quantile is the safety stock directly.
+
+    Undershoot: with periodic (daily) review the inventory position is already
+    below the reorder point by U when an order is triggered. If
+    ``undershoot_demand`` (daily demand history) is given, each sample adds
+    U = V·W with V drawn proportionally to its size (size-biased daily demand)
+    and W ~ Uniform(0, 1) — the stationary excess distribution of renewal
+    theory, E[U] = E[D²] / (2E[D]).
+
+    Returns None when history is shorter than twice the longest sampled lead time.
+    """
+    if not (0.0 < service_level < 1.0):
+        raise InventoryInputError("Service level must be strictly between 0 and 1.")
+    y = np.asarray(series, dtype=float)
+    y = y[np.isfinite(y)]
+    L = max(1, int(round(lead_time_days)))
+    rng = np.random.default_rng(seed)
+    if lead_time_std_days > 0:
+        Ls = np.clip(np.rint(rng.normal(lead_time_days, lead_time_std_days, n_samples)), 1, None).astype(int)
+    else:
+        Ls = np.full(n_samples, L, dtype=int)
+    if len(y) < 2 * int(Ls.max()):
+        return None
+    cs = np.concatenate([[0.0], np.cumsum(y)])
+    starts = (rng.random(n_samples) * (len(y) - Ls + 1)).astype(int)
+    sums = cs[starts + Ls] - cs[starts]
+    if undershoot_demand is not None:
+        d = np.asarray(undershoot_demand, dtype=float)
+        d = d[np.isfinite(d) & (d > 0)]
+        if len(d):
+            v = rng.choice(d, size=n_samples, p=d / d.sum())
+            sums = sums + v * rng.random(n_samples)
+    warns = []
+    n_windows = len(y) - L + 1
+    if n_windows < 60:
+        warns.append(f"Empirical safety stock uses only {n_windows} overlapping lead-time windows; "
+                     "the quantile is uncertain.")
+    return Result(float(np.quantile(sums, service_level)), warns)
+
+
+def protection_stock(method: str, service_level: float, lead_time_days: float,
+                     lead_time_std_days: float, sigma: float, mean_rate: float,
+                     deviations=None, demand=None, seed: int = 0) -> tuple[float, str, list[str]]:
+    """Safety stock by the chosen method; returns (units, method actually used, warnings).
+
+    normal:    z·√(Lσ² + μ²σ_L²)
+    empirical: bootstrap α-quantile of lead-time sums of ``deviations`` (demand
+               minus its mean, or forecast errors) plus daily-review undershoot
+               drawn from ``demand``; lead-time variability enters through the
+               sampled block lengths. Falls back to normal when history is short.
+    """
+    if method not in SAFETY_STOCK_METHODS:
+        raise InventoryInputError(f"safety_stock_method must be one of {SAFETY_STOCK_METHODS}")
+    z = z_value(service_level)
+    if method == "empirical" and deviations is not None:
+        dev = np.asarray(deviations, dtype=float)
+        shift = mean_rate if lead_time_std_days > 0 else 0.0
+        r = empirical_lead_time_quantile(dev + shift, lead_time_days, lead_time_std_days, service_level,
+                                         seed=seed, undershoot_demand=demand)
+        if r is not None:
+            return max(r.value - shift * lead_time_days, 0.0), "empirical", r.warnings
+        normal = safety_stock(z, sigma, lead_time_days, lead_time_std_days, mean_rate)
+        return normal.value, "normal", ["Too little history for the empirical method; used the normal formula."]
+    normal = safety_stock(z, sigma, lead_time_days, lead_time_std_days, mean_rate)
+    return normal.value, "normal", normal.warnings

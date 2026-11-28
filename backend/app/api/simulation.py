@@ -38,6 +38,7 @@ class SimIn(BaseModel):
     baseline_review_days: int = Field(14, ge=1, le=90)
     dynamic_refit_every: int = Field(7, ge=1, le=60)
     seed: int = Field(42, ge=0, le=2**31)
+    safety_stock_method: str = Field("empirical", pattern="^(normal|empirical)$")
 
 
 def _run(body: SimIn, dates: list[date], y: np.ndarray, defaults: dict) -> dict:
@@ -54,7 +55,8 @@ def _run(body: SimIn, dates: list[date], y: np.ndarray, defaults: dict) -> dict:
         unit_cost=defaults["unit_cost"], moq=defaults.get("moq", 0), pack_size=defaults.get("pack_size", 1),
         unmet_mode=body.unmet_mode, forecaster=body.forecaster,
         baseline_review_days=body.baseline_review_days,
-        dynamic_refit_every=body.dynamic_refit_every, seed=body.seed)
+        dynamic_refit_every=body.dynamic_refit_every, seed=body.seed,
+        safety_stock_method=body.safety_stock_method)
     comp = compare_policies(y[:split], y[split:], cfg, body.policies, start_dow=dates[0].weekday(),
                             start_doy=dates[0].timetuple().tm_yday - 1)
     test_dates = [(dates[split] + timedelta(days=i)).isoformat() for i in range(len(y) - split)]

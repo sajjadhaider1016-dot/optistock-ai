@@ -31,6 +31,9 @@ Environment variables (see `.env.example`):
 | `SECRET_KEY` | ≥ 32 random chars (`python -c "import secrets; print(secrets.token_urlsafe(48))"`) |
 | `COOKIE_SECURE` | `true` |
 | `CORS_ORIGINS` | `https://<your-app>.vercel.app` |
+| `APP_URL` | `https://<your-app>.vercel.app` (password-reset links) |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | optional: any SMTP provider (e.g. Brevo, Mailgun, SES) to send password-reset e-mails |
+| `WEB_CONCURRENCY` | uvicorn workers (default 2) |
 
 Alternative: any Docker host — `backend/Dockerfile` (runs migrations, then uvicorn on `$PORT`).
 
@@ -50,14 +53,15 @@ A successful local build does not prove the deployment works. Check, in order:
 - [ ] **Enter demo workspace** → dashboard shows 60 products
 - [ ] Run a forecast, open Inventory Planning, run a simulation, download the PDF
 - [ ] Register a real account in a private window; confirm it cannot see the demo workspace
+- [ ] *Forgot your password?* → e-mail arrives (SMTP configured) → reset works → old session is signed out
+- [ ] Inventory Planning → *Template CSV* → upload with one changed lead time → *Apply* → value updated
 - [ ] Response headers include `Strict-Transport-Security` and `X-Frame-Options: DENY`
 - [ ] Run the E2E suite against production: `E2E_BASE_URL=https://<app> npx playwright test`
 
 ## 5. Operations
 
 * **Free-tier cold starts**: Render free services sleep; the first request can take ~30–60 s. Warm the service before a live demo.
-* **Demo workspaces** accumulate (one organization per demo session). Purge periodically:
-  `DELETE FROM organizations WHERE is_demo AND created_at < now() - interval '2 days';` (cascades).
+* **Demo workspaces** (one organization per demo session) are deleted automatically once older than `DEMO_TTL_HOURS`, checked whenever a new demo starts.
 * **Error monitoring (recommended)**: Sentry for FastAPI (`sentry-sdk[fastapi]`) and Next.js; alert on 5xx rate and health-check failures. Logs include `X-Request-ID` for correlation.
 * **Scaling out**: the auth rate limiter and forecast cache are in-process; use Redis for both before running multiple backend instances.
 

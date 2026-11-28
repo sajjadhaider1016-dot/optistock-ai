@@ -33,7 +33,7 @@ export default function SimulationPage() {
   const [source, setSource] = useState<"product" | "scenario">("product");
   const [pid, setPid] = useState<number | null>(null);
   const [scenario, setScenario] = useState("seasonal");
-  const [cfg, setCfg] = useState({ lead_time_days: "", lead_time_std_days: "", service_level: "", unmet_mode: "lost_sales", forecaster: "ses", baseline_review_days: "14", dynamic_refit_every: "7", train_fraction: "0.5", seed: "42" });
+  const [cfg, setCfg] = useState({ lead_time_days: "", lead_time_std_days: "", service_level: "", unmet_mode: "lost_sales", forecaster: "ses", baseline_review_days: "14", dynamic_refit_every: "7", train_fraction: "0.5", seed: "42", safety_stock_method: "empirical" });
   const [res, setRes] = useState<SimResult | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,6 +48,7 @@ export default function SimulationPage() {
         lead_time_days: num(cfg.lead_time_days), lead_time_std_days: num(cfg.lead_time_std_days), service_level: num(cfg.service_level),
         unmet_mode: cfg.unmet_mode, forecaster: cfg.forecaster, baseline_review_days: Number(cfg.baseline_review_days),
         dynamic_refit_every: Number(cfg.dynamic_refit_every), train_fraction: Number(cfg.train_fraction), seed: Number(cfg.seed),
+        safety_stock_method: cfg.safety_stock_method,
       };
       setRes(await api<SimResult>("/simulation/run", { method: "POST", json: body }));
       history.reload();
@@ -86,11 +87,12 @@ export default function SimulationPage() {
               )}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5 xl:grid-cols-9">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5 xl:grid-cols-10">
             <Field label="Lead time (d)" htmlFor="lt"><Input id="lt" type="number" min={1} placeholder="product" value={cfg.lead_time_days} onChange={c("lead_time_days")} /></Field>
             <Field label="Lead-time σ (d)" htmlFor="lts"><Input id="lts" type="number" min={0} step={0.5} placeholder="product" value={cfg.lead_time_std_days} onChange={c("lead_time_std_days")} /></Field>
             <Field label="Service level" htmlFor="ssl"><Input id="ssl" type="number" min={0.51} max={0.999} step={0.005} placeholder="product" value={cfg.service_level} onChange={c("service_level")} /></Field>
             <Field label="Unmet demand" htmlFor="um"><Select id="um" value={cfg.unmet_mode} onChange={c("unmet_mode")}><option value="lost_sales">Lost sales</option><option value="backorder">Backorders</option></Select></Field>
+            <Field label="Safety stock" htmlFor="ssm"><Select id="ssm" value={cfg.safety_stock_method} onChange={c("safety_stock_method")}><option value="empirical">Empirical</option><option value="normal">Normal</option></Select></Field>
             <Field label="Forecaster" htmlFor="fc"><Select id="fc" value={cfg.forecaster} onChange={c("forecaster")}>{(opts.data?.forecasters ?? []).map((f) => <option key={f} value={f}>{f}</option>)}</Select></Field>
             <Field label="Baseline review (d)" htmlFor="br"><Input id="br" type="number" min={1} value={cfg.baseline_review_days} onChange={c("baseline_review_days")} /></Field>
             <Field label="Refit every (d)" htmlFor="rf"><Input id="rf" type="number" min={1} value={cfg.dynamic_refit_every} onChange={c("dynamic_refit_every")} /></Field>

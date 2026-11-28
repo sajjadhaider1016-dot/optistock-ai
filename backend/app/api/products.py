@@ -2,15 +2,17 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..core.database import get_db
 from ..models import InventoryRecord, Organization, Product, PurchaseOrder
+from ..services import parameters as param_svc
 from ..services.inventory import latest_inventory, open_order_qty, product_series
 from .deps import get_org, require_writer
+from .export import csv_response
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -32,6 +34,31 @@ def _get(db: Session, org: Organization, pid: int) -> Product:
     if not p:
         raise HTTPException(404, "Product not found")
     return p
+
+
+@router.get("/parameters/template.csv")
+def parameters_template(org: Organization = Depends(get_org), db: Session = Depends(get_db)):
+    """Current stock & parameters for every product — edit and re-upload."""
+    rows = param_svc.export_rows(db, org)
+    if not rows:
+        rows = [dict.fromkeys(param_svc.COLUMNS, "")]
+    return csv_response(rows, "optistock_stock_and_parameters.csv")
+
+
+@router.post("/parameters/import")
+async def parameters_import(file: UploadFile = File(...), dry_run: bool = Form(False),
+                            org: Organization = Depends(get_org), _: object = Depends(require_writer),
+                            db: Session = Depends(get_db)):
+    from ..data.pipeline import DataValidationError, read_table
+    from .datasets import _read_upload, _safe_name
+
+    data = await _read_upload(file)
+    try:
+        df = read_table(data, _safe_name(file.filename))
+        return param_svc.import_parameters(db, org, df, dry_run=dry_run)
+    except (DataValidationError, ValueError) as exc:
+        db.rollback()
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("")

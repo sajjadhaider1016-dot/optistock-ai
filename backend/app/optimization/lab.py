@@ -37,6 +37,7 @@ class LabInput:
     budget_per_order: float | None = None
     simulate: bool = True
     forecaster: str = "ses"
+    safety_stock_method: str = "empirical"
 
 
 def analytic(mu: float, sd: float, inp: LabInput, Q_override: float | None = None) -> dict:
@@ -156,7 +157,8 @@ def run_lab(inp: LabInput, history: tuple[list[date], np.ndarray] | None = None)
                         service_level=inp.service_level, ordering_cost=inp.ordering_cost,
                         holding_cost_annual=inp.holding_cost_annual,
                         shortage_cost=inp.shortage_cost, unit_cost=inp.unit_cost,
-                        forecaster=inp.forecaster, seed=42)
+                        forecaster=inp.forecaster, seed=42,
+                        safety_stock_method=inp.safety_stock_method)
         d0 = dates[0]
         comp = compare_policies(train, test, cfg, start_dow=d0.weekday(),
                                 start_doy=d0.timetuple().tm_yday - 1)

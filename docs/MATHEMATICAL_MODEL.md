@@ -35,6 +35,17 @@ $$SS = z\sqrt{L\sigma_d^{2} + \mu^{2}\sigma_L^{2}}$$
 
 **Forecast-based variant.** In the forecast-driven policy, $\sigma_d$ is replaced by $\sigma_e$, the standard deviation of *out-of-sample* forecast errors (initially from a rolling-origin backtest on the training window, then from the last 90 realised daily errors). The $\sqrt{L}$ aggregation assumes errors are uncorrelated across days; positively autocorrelated errors would make it an underestimate (documented limitation).
 
+### 3a. Distribution-free safety stock (default)
+
+The normal formula fails on lumpy retail demand (achieved CSL 76–86 % against a 95 % target in the benchmark). The default method instead estimates the protection level directly from history with a **moving-block bootstrap** (`formulas.empirical_lead_time_quantile`, `formulas.protection_stock`):
+
+1. For $b = 1..B$ ($B = 4000$, seeded): draw a lead time $L_b = \max(1, \mathrm{round}(\mathcal N(L, \sigma_L)))$ and a random start day $s_b$.
+2. Sum the deviation series over $L_b$ **consecutive** days: $X_b = \sum_{t=s_b}^{s_b+L_b-1} d_t$. Here $d_t = y_t - \bar y$ for the traditional policies and $d_t = e_t$ (realised forecast errors) for the forecast-driven policy. When $\sigma_L > 0$ the mean rate is added before summing and $\bar y L$ is removed afterwards, so lead-time variability enters through $L_b$.
+3. Add the **review undershoot**: with daily review, the inventory position is already below $s$ when an order is triggered. Renewal theory gives the stationary excess $U = V\cdot W$, where $V$ is a size-biased daily demand ($\Pr(V=v)\propto v$) and $W\sim U(0,1)$, so $E[U]=E[D^2]/(2E[D])$.
+4. $SS = \max\big(0,\; Q_\alpha(X_b + U_b)\big)$.
+
+Consecutive blocks preserve weekday closures, autocorrelation and large wholesale orders. If history is shorter than twice the longest sampled lead time, the method falls back to the normal formula and says so. On i.i.d. normal demand it reproduces $z\sigma\sqrt L$ within 8 % (unit-tested).
+
 **Validity warnings** are emitted when the lead-time demand coefficient of variation is high ($\mu L / \sigma\sqrt L < 2$, where a normal distribution puts noticeable mass below zero) and when more than half the days have zero demand (intermittent demand).
 
 ## 4. Reorder point and inventory position

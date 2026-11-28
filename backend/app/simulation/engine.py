@@ -53,6 +53,7 @@ class SimConfig:
     forecaster: str = "ses"
     seed: int = 42
     initial_inventory: float | None = None
+    safety_stock_method: str = "empirical"  # "normal" (z·σ·√L) or "empirical" (bootstrap quantile)
 
     def validate(self) -> None:
         if self.lead_time_days < 1 or self.lead_time_days > 180:
@@ -69,6 +70,17 @@ class SimConfig:
             raise ValueError("unmet_mode must be 'lost_sales' or 'backorder'.")
         if self.pack_size < 1:
             raise ValueError("pack_size must be >= 1.")
+        if self.safety_stock_method not in F.SAFETY_STOCK_METHODS:
+            raise ValueError(f"safety_stock_method must be one of {F.SAFETY_STOCK_METHODS}.")
+
+
+def protection(cfg: SimConfig, deviations: np.ndarray, sigma: float, mean_rate: float,
+               z: float, demand: np.ndarray | None = None) -> tuple[float, str]:
+    """Safety stock via ``formulas.protection_stock`` (shared with the planner)."""
+    ss, used, _ = F.protection_stock(cfg.safety_stock_method, cfg.service_level, cfg.lead_time_days,
+                                     cfg.lead_time_std_days, sigma, mean_rate, deviations, demand,
+                                     seed=cfg.seed)
+    return ss, used
 
 
 def sample_lead_times(n_days: int, cfg: SimConfig) -> np.ndarray:
@@ -135,7 +147,7 @@ class TraditionalPolicy(Policy):
         z = F.z_value(cfg.service_level)
         L = cfg.lead_time_days
         self.mu, self.sd = mu, sd
-        self.ss = F.safety_stock(z, sd, L, cfg.lead_time_std_days, mu).value
+        self.ss, self.ss_method = protection(cfg, train - mu, sd, mu, z, train)
         self.s = F.reorder_point(mu * L, self.ss)
         self.Q = F.eoq(mu * F.DAYS_PER_YEAR, cfg.ordering_cost, cfg.holding_cost_annual).value
 
@@ -147,7 +159,8 @@ class TraditionalPolicy(Policy):
 
     def params(self):
         return {"mean_daily_demand": self.mu, "std_daily_demand": self.sd,
-                "safety_stock": self.ss, "reorder_point": self.s, "order_quantity": self.Q,
+                "safety_stock": self.ss, "safety_stock_method": self.ss_method,
+                "reorder_point": self.s, "order_quantity": self.Q,
                 "estimation": "training window mean and std; fixed for the whole test period"}
 
 
@@ -170,7 +183,7 @@ class RollingTraditionalPolicy(Policy):
         mu = float(np.mean(w)) if len(w) else 0.0
         sd = float(np.std(w, ddof=1)) if len(w) > 1 else 0.0
         L = self.cfg.lead_time_days
-        self.ss = F.safety_stock(self.z, sd, L, self.cfg.lead_time_std_days, mu).value
+        self.ss, self.ss_method = protection(self.cfg, w - mu, sd, mu, self.z, w)
         self.s = F.reorder_point(mu * L, self.ss)
         self.Q = F.eoq(mu * F.DAYS_PER_YEAR, self.cfg.ordering_cost, self.cfg.holding_cost_annual).value
         self.updates += 1
@@ -185,7 +198,7 @@ class RollingTraditionalPolicy(Policy):
 
     def params(self):
         return {"window_days": self.window, "refit_every_days": self.cfg.dynamic_refit_every,
-                "parameter_updates": self.updates,
+                "parameter_updates": self.updates, "safety_stock_method": self.ss_method,
                 "estimation": "trailing-window mean/std, same formulas as traditional"}
 
 
@@ -210,8 +223,11 @@ class ForecastDrivenPolicy(Policy):
                                          start_dow=self.start_dow, start_doy=self.start_doy,
                                          min_train=60, seed=self.cfg.seed)
             res = [r for step in bt.residuals_by_step for r in step]
+            # time-ordered backtest errors (fold by fold) seed the empirical method
+            self.errors0 = [a - p for f in bt.folds for a, p in zip(f.actual, f.forecast)]
             return float(np.std(res, ddof=1)) if len(res) > 2 else float(np.std(y))
         except ValueError:
+            self.errors0 = list(np.asarray(y, float) - (np.mean(y) if len(y) else 0.0))
             return float(np.std(y)) if len(y) > 1 else 0.0
 
     def _refit(self, history: np.ndarray, t: int) -> None:
@@ -230,7 +246,8 @@ class ForecastDrivenPolicy(Policy):
         L = cfg.lead_time_days
         ltd = float(np.sum(fc[:L]))
         mean_rate = float(np.mean(fc))
-        ss = F.safety_stock(self.z, sigma_e, L, cfg.lead_time_std_days, mean_rate).value
+        errs = np.asarray(self.errors[-90:] if len(self.errors) >= 28 else self.errors0, float)
+        ss, self.ss_method = protection(cfg, errs, sigma_e, mean_rate, self.z, history[-90:])
         self.s = F.reorder_point(ltd, ss)
         self.Q = F.eoq(mean_rate * F.DAYS_PER_YEAR, cfg.ordering_cost,
                        cfg.holding_cost_annual).value
@@ -254,7 +271,10 @@ class ForecastDrivenPolicy(Policy):
         return {"forecaster": self.cfg.forecaster, "refit_every_days": self.cfg.dynamic_refit_every,
                 "window_days": self.cfg.dynamic_window_days,
                 "sigma_rule": "std of the last 90 realised daily forecast errors (initial: backtest)",
-                "reorder_point_rule": "Σ forecast over lead time + z·σ_e·√L",
+                "reorder_point_rule": ("Σ forecast over lead time + bootstrap α-quantile of lead-time "
+                                       "forecast-error sums" if self.ss_method == "empirical"
+                                       else "Σ forecast over lead time + z·σ_e·√L"),
+                "safety_stock_method": self.ss_method,
                 "parameter_updates": len(self.history_params)}
 
 

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..core.config import get_settings
 from ..core.database import get_db
-from ..core.security import decode_token
+from ..core.security import decode_token, password_fingerprint
 from ..models import Organization, User
 
 WRITE_ROLES = {"owner", "analyst", "demo"}
@@ -26,7 +26,8 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if not payload:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated")
     user = db.get(User, int(payload["sub"]))
-    if user is None or not user.is_active or user.organization_id != payload.get("org"):
+    if (user is None or not user.is_active or user.organization_id != payload.get("org")
+            or payload.get("pv") != password_fingerprint(user.password_hash)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Session no longer valid")
     return user
 

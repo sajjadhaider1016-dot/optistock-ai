@@ -24,6 +24,7 @@ class PlanIn(BaseModel):
     service_level: float | None = Field(None, gt=0.5, lt=0.9999)
     budget: float | None = Field(None, ge=0)
     capacity: float | None = Field(None, ge=0)
+    ss_method: str = Field("empirical", pattern="^(normal|empirical)$")
     save_as_default: bool = False
 
 
@@ -32,7 +33,8 @@ async def plan(body: PlanIn, org: Organization = Depends(get_org),
                _: object = Depends(require_writer), db: Session = Depends(get_db)):
     _check(body.method, body.model, body.service_level)
     plans = [p for p in await run_in_threadpool(all_plans, db, org, body.method, body.model,
-                                                body.service_level) if p.get("status") != "error"]
+                                                body.service_level, 300, body.ss_method)
+             if p.get("status") != "error"]
     prods = {p.id: p for p in db.scalars(select(Product).where(
         Product.organization_id == org.id, Product.dataset_id == org.active_dataset_id)).all()}
     inputs = []
@@ -100,6 +102,7 @@ class LabIn(BaseModel):
     budget_per_order: float | None = Field(None, ge=0)
     simulate: bool = True
     forecaster: str = "ses"
+    safety_stock_method: str = Field("empirical", pattern="^(normal|empirical)$")
 
 
 @router.post("/lab")

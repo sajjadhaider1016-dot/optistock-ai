@@ -14,7 +14,9 @@ Base path `/api/v1`. Interactive OpenAPI docs: `http://localhost:8000/docs`.
 | | `POST /auth/demo` | – (rate-limited) | isolated demo workspace with UCI sample |
 | | `POST /auth/logout` | – | clear cookie |
 | | `GET /auth/me` | user | current user & organization |
-| | `POST /auth/change-password` | user | change password |
+| | `POST /auth/change-password` | user | change password (revokes other sessions) |
+| | `POST /auth/forgot-password` | – (rate-limited) | always 202 with a generic message; e-mails a 30-min single-use link if SMTP is configured |
+| | `POST /auth/reset-password` | – (rate-limited) | `{token, new_password}`; token invalid after use or any password change |
 | datasets | `GET /datasets` | user | list (import history) |
 | | `GET /datasets/{id}` | user | detail + quality report |
 | | `POST /datasets/preview` | writer | multipart `file` → columns, detected mapping, 15-row preview |
@@ -27,12 +29,14 @@ Base path `/api/v1`. Interactive OpenAPI docs: `http://localhost:8000/docs`.
 | | `GET /products/{id}` · `GET /products/{id}/series` | user | detail · daily demand |
 | | `PATCH /products/{id}` | writer | costs, lead time, MOQ, pack, service level (validated bounds) |
 | | `PUT /products/{id}/inventory` | writer | record on-hand / backorders |
+| | `GET /products/parameters/template.csv` | user | current stock & parameters for every product (edit and re-upload) |
+| | `POST /products/parameters/import` | writer | multipart `file`, `dry_run` → validates every row; applies all-or-nothing |
 | | `GET/POST /products/{id}/purchase-orders` · `POST …/{po}/status?status=` | user/writer | open orders count toward inventory position |
 | forecasting | `GET /forecasting/models` | – | model catalogue |
 | | `POST /forecasting/run` | writer | `{product_id, model ("auto" allowed), horizon ≤ 180, n_folds, interval_level}` |
 | | `POST /forecasting/compare` | user | rolling-origin comparison of models |
 | | `GET /forecasting/runs` · `GET /forecasting/runs/{id}/export.csv` | user | history · CSV |
-| inventory | `GET /inventory/recommendations?method=forecast\|historical&model=&service_level=&status=` | user | plan for every product |
+| inventory | `GET /inventory/recommendations?method=forecast\|historical&model=&service_level=&ss_method=empirical\|normal&status=` | user | plan for every product |
 | | `GET /inventory/recommendations/export.csv` | user | CSV |
 | | `GET /inventory/products/{id}/plan` | user | full derivation for one product |
 | | `GET /inventory/summary` | user | dashboard KPIs |

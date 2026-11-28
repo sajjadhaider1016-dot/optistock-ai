@@ -13,7 +13,7 @@ What is already evidenced vs what still needs field validation:
 | Claim | Evidence now | Validation still needed |
 |---|---|---|
 | Demand is volatile and hard to forecast at SKU level | UCI data: 3,048/3,906 SKUs lumpy; best pooled WAPE ≈ 97 % | Same analysis on local SME data |
-| Static reorder rules underperform when demand shifts | Static EOQ/ROP fill rate 88 % vs 94–96 % for adaptive policies (simulated) | Interviews: how often do SMEs update reorder levels? |
+| Textbook formulas under-protect real demand | Normal safety stock achieved 76 % CSL vs a 95 % target on real UCI demand (simulated) | Interviews: how often do SMEs update reorder levels? |
 | SMEs lack tools | — (not yet evidenced) | Survey/interviews of 10–15 Multan businesses |
 | Cost assumptions are realistic | Assumed (documented) | Collect actual ordering costs, lead times, margins |
 
@@ -26,6 +26,7 @@ What is already evidenced vs what still needs field validation:
 
 # 3. Measurable value (what can honestly be claimed)
 
-* On public data, under stated assumptions: adaptive (re-estimated) policies cut simulated cost by a median 8.9–12.4 % per SKU versus a static textbook policy and raised fill rate by 6–8 percentage points.
-* The more useful practical message: **recompute reorder points regularly** — the artifact does this automatically and explains each number.
+* On public data, under stated assumptions: replacing the textbook safety-stock formula with the distribution-free method raised achieved service from 75.8 % to 90.5 % and cut simulated cost by 21.5 % (static policy; per-SKU median −8.3 %, p = 0.008).
+* Practical messages: **size safety stock from your real demand distribution**, and **re-estimate regularly for trending items**. The artifact does both automatically and explains each number.
+* A business can replace every assumption with its own data in one CSV upload.
 * Not claimed: any realised saving for a real business.
